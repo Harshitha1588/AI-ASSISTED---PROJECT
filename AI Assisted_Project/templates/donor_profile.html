@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}{{ donor['name'] }} — Donor Profile{% endblock %}
+{% block content %}
+<div class="row g-4">
+<div class="col-lg-4">
+  <div class="card p-4 text-center">
+    <div class="av av-lg mx-auto mb-3" style="width:100px;height:100px;font-size:2.5rem">{{ donor['name'][0].upper() }}</div>
+    <h3 style="font-family:'Cormorant Garamond',serif;font-weight:700;color:var(--text)">{{ donor['name'] }}</h3>
+
+    {% if badge %}
+    <div class="mb-2">
+      <span class="badge-pill" style="color:{{ badge[2] }};background:{{ badge[2] }}22">
+        {{ badge[1] }} {{ badge[0] }}
+      </span>
+    </div>
+    {% endif %}
+
+    <div class="d-flex justify-content-center mb-3"><span class="bb fs-6">{{ donor['blood_group'] }}</span></div>
+
+    <div class="small text-muted mb-3">
+      <div class="mb-1"><i class="fas fa-location-dot me-2" style="color:var(--red-lt)"></i>{{ donor['location'] }}</div>
+      {% if donor['age'] %}<div class="mb-1"><i class="fas fa-cake-candles me-2" style="color:var(--red-lt)"></i>Age {{ donor['age'] }}</div>{% endif %}
+      {% if donor['weight'] and donor['weight'] > 0 %}<div class="mb-1"><i class="fas fa-weight-scale me-2" style="color:var(--red-lt)"></i>{{ donor['weight'] }} kg</div>{% endif %}
+      {% if donor['phone'] %}<div><i class="fas fa-phone me-2" style="color:#6fcf97"></i>{{ donor['phone'] }}</div>{% endif %}
+    </div>
+
+    <div class="row g-2 mb-3">
+      <div class="col-6"><div class="glass p-2">
+        <div style="font-family:'Cormorant Garamond',serif;font-size:2rem;font-weight:700;color:var(--red-lt)">{{ donor['donations'] }}</div>
+        <div class="small text-muted">Donations</div>
+      </div></div>
+      <div class="col-6"><div class="glass p-2">
+        <div style="font-family:'Cormorant Garamond',serif;font-size:2rem;font-weight:700;color:var(--gold)">{{ donor['avg_rating'] or '—' }}</div>
+        <div class="small text-muted">Rating</div>
+      </div></div>
+    </div>
+
+    {% if donor['bio'] %}
+    <div class="glass p-3 mb-3 text-start small" style="font-style:italic;color:var(--text2)">"{{ donor['bio'] }}"</div>
+    {% endif %}
+
+    <div class="pill mb-3 d-block {% if donor['available'] and days_wait == 0 %}status-accepted{% else %}status-rejected{% endif %}">
+      {% if donor['available'] and days_wait == 0 %}
+        <span class="avail-dot"></span>Available for Donation
+      {% elif days_wait > 0 %}
+        ⏳ Eligible in {{ days_wait }} days
+      {% else %}
+        Currently Unavailable
+      {% endif %}
+    </div>
+
+    {% if match_issue %}
+    <div class="glass p-3 mb-3 text-start small" style="border-left:3px solid #f2994a;color:var(--text)">
+      <i class="fas fa-circle-info me-2" style="color:#f2994a"></i>{{ match_issue }}
+    </div>
+    {% elif user_can_request(user) and donor['available'] and days_wait == 0 %}
+    <a href="{{ url_for('send_request', donor_id=donor['id']) }}" class="btn-red btn w-100">
+      <i class="fas fa-paper-plane me-2"></i>Send Blood Request
+    </a>
+    {% endif %}
+  </div>
+
+  <!-- Compatibility info -->
+  <div class="card p-4 mt-3">
+    <h6 style="font-family:'Cormorant Garamond',serif;color:var(--text);font-weight:700">Can donate to:</h6>
+    <div class="d-flex flex-wrap gap-2">
+      {% set can_donate = {'A+':['A+','AB+'],'A-':['A+','A-','AB+','AB-'],'B+':['B+','AB+'],'B-':['B+','B-','AB+','AB-'],'AB+':['AB+'],'AB-':['AB+','AB-'],'O+':['A+','B+','O+','AB+'],'O-':['A+','A-','B+','B-','O+','O-','AB+','AB-']} %}
+      {% for bg in can_donate.get(donor['blood_group'], []) %}
+      <span class="bb" style="font-size:0.72rem;padding:2px 8px">{{ bg }}</span>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="col-lg-8">
+  <!-- Ratings -->
+  <div class="card p-4 mb-4">
+    <h4 class="stitle"><i class="fas fa-star me-2"></i>Reviews ({{ ratings|length }})</h4>
+    {% if donor['avg_rating'] %}
+    <div class="d-flex align-items-center gap-3 mb-4 p-3 glass rounded">
+      <div style="font-family:'Cormorant Garamond',serif;font-size:3.5rem;font-weight:900;color:var(--gold)">{{ donor['avg_rating'] }}</div>
+      <div>
+        <div class="stars mb-1">
+          {% for i in range(5) %}<i class="fas fa-star {% if i >= donor['avg_rating']|int %}text-muted{% endif %} fa-lg"></i>{% endfor %}
+        </div>
+        <div class="small text-muted">Based on {{ ratings|length }} review(s)</div>
+      </div>
+    </div>
+    {% endif %}
+    {% if ratings %}
+      {% for r in ratings %}
+      <div class="glass p-3 mb-3 d-flex gap-3">
+        <div class="av av-sm flex-shrink-0">{{ r['rname'][0].upper() }}</div>
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+            <strong style="color:var(--text)">{{ r['rname'] }}</strong>
+            <div class="stars small">{% for i in range(5) %}<i class="fas fa-star {% if i >= r['stars'] %}text-muted{% endif %}"></i>{% endfor %}</div>
+            <span style="color:var(--gold);font-weight:700;font-size:0.85rem">{{ r['stars'] }}/5</span>
+          </div>
+          {% if r['feedback'] %}<p class="small text-muted mb-1 fst-italic">"{{ r['feedback'] }}"</p>{% endif %}
+          <div class="small text-muted" style="font-size:0.75rem">{{ r['created_at'][:10] }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+    <div class="text-center py-4 text-muted"><i class="fas fa-star fa-2x mb-2" style="opacity:0.2"></i><p class="mb-0">No reviews yet. Be the first to rate!</p></div>
+    {% endif %}
+  </div>
+</div>
+</div>
+{% endblock %}

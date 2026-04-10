@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Notifications — LifeLink{% endblock %}
+{% block content %}
+<h2 class="stitle"><i class="fas fa-bell me-2"></i>Notifications</h2>
+
+{% if notifs %}
+<div class="col-lg-8">
+  {% for n in notifs %}
+  <div class="card mb-3 p-3 {% if not n['is_read'] %}donor-card{% endif %}">
+    <div class="d-flex align-items-start gap-3">
+      <div style="width:44px;height:44px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+                  background:{% if n['kind']=='success' %}#0d2b1a{% elif n['kind']=='danger' %}#2b0d14{% elif n['kind']=='warning' %}#2b1f0d{% else %}#0d1f2b{% endif %}">
+        <i class="fas fa-{% if n['kind']=='success' %}circle-check{% elif n['kind']=='danger' %}circle-exclamation{% elif n['kind']=='warning' %}bell{% else %}circle-info{% endif %} fa-lg"
+           style="color:{% if n['kind']=='success' %}#6fcf97{% elif n['kind']=='danger' %}#eb5757{% elif n['kind']=='warning' %}#f2994a{% else %}#56ccf2{% endif %}"></i>
+      </div>
+      <div class="flex-grow-1">
+        <div class="fw-600 mb-1" style="color:#ddd">{{ n['title'] }}</div>
+        <p class="small text-muted mb-1">{{ n['body'] }}</p>
+        <div class="small text-muted" style="font-size:0.75rem">{{ n['created_at'][:16] }}</div>
+      </div>
+      {% if not n['is_read'] %}<span class="pill" style="background:var(--red);color:#fff;font-size:0.7rem;white-space:nowrap">New</span>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5 text-muted">
+  <i class="fas fa-bell-slash fa-4x mb-3" style="opacity:0.2"></i>
+  <p>No notifications yet. You're all caught up!</p>
+</div>
+{% endif %}
+{% endblock %}

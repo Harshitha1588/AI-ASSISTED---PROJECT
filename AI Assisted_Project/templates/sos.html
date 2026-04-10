@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}SOS Emergency — LifeLink{% endblock %}
+{% block head %}
+<style>
+.sos-hero{background:radial-gradient(ellipse at 50% 0%,rgba(255,0,51,0.25) 0%,transparent 60%),var(--ink2);border:1px solid rgba(255,0,51,0.2);border-radius:20px;padding:3rem 2rem;text-align:center;margin-bottom:2rem;position:relative;overflow:hidden}
+.sos-pulse{width:120px;height:120px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:3rem;margin:0 auto 1.5rem;animation:sos-ring 1.4s ease-in-out infinite;box-shadow:0 0 0 0 rgba(255,0,51,0.5)}
+@keyframes sos-ring{0%{box-shadow:0 0 0 0 rgba(255,0,51,0.5)}70%{box-shadow:0 0 0 30px rgba(255,0,51,0)}100%{box-shadow:0 0 0 0 rgba(255,0,51,0)}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="sos-hero">
+  <div class="sos-pulse">🚨</div>
+  <h1 style="font-family:'Cormorant Garamond',serif;font-size:2.8rem;font-weight:700;color:var(--text)">Emergency SOS Alert</h1>
+  <p style="color:var(--text2);max-width:500px;margin:auto">Instantly notifies <em>all available compatible donors</em>. Use only in genuine life-threatening emergencies.</p>
+</div>
+
+<div class="alert alert-warning mb-4">
+  <i class="fas fa-triangle-exclamation me-2"></i><strong>Important:</strong> SOS alerts are broadcast immediately to all matching donors. Please use responsibly.
+</div>
+
+<div class="row g-4">
+<div class="col-lg-7">
+<div class="card p-4">
+  <form method="POST" onsubmit="return confirm('Send SOS to ALL matching donors immediately?')">
+    <div class="mb-3">
+      <label class="form-label fs-6"><i class="fas fa-tint me-2" style="color:var(--red-lt)"></i>Blood Group Needed *</label>
+      <select name="blood_group" class="form-select form-select-lg" required>
+        <option value="">Select blood group…</option>
+        {% for bg in all_groups %}<option value="{{ bg }}">{{ bg }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label fs-6"><i class="fas fa-hospital me-2" style="color:var(--red-lt)"></i>Hospital / Location *</label>
+      <input type="text" name="location" class="form-control form-control-lg" required placeholder="Apollo Hospital, Hyderabad" value="{{ user['location'] }}">
+    </div>
+    <div class="mb-4">
+      <label class="form-label"><i class="fas fa-comment me-2" style="color:var(--red-lt)"></i>Emergency Details</label>
+      <textarea name="message" class="form-control" rows="3" placeholder="Patient name, ward, contact number, any additional info…"></textarea>
+    </div>
+    <button type="submit" class="btn w-100 py-3 fw-700" style="background:linear-gradient(135deg,#8B0000,#FF0033,#FF5500);color:#fff;border-radius:12px;font-size:1.1rem;box-shadow:0 4px 24px rgba(255,0,51,0.4)">
+      <i class="fas fa-satellite-dish me-2"></i>🚨 SEND SOS NOW
+    </button>
+  </form>
+</div>
+</div>
+
+<div class="col-lg-5">
+  <!-- How it works -->
+  <div class="glass p-4 mb-4">
+    <h6 style="font-family:'Cormorant Garamond',serif;color:var(--text);font-weight:700;margin-bottom:1rem">How SOS Works</h6>
+    {% for n, text in [
+      ('1','Broadcast to ALL available donors with a compatible blood group.'),
+      ('2','Blood compatibility is determined automatically using medical charts.'),
+      ('3','Each matching donor gets an immediate notification.'),
+      ('4','Donors contact you using the details you provide.'),
+    ] %}
+    <div class="d-flex gap-3 mb-3">
+      <div style="width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:700;font-size:0.8rem">{{ n }}</div>
+      <p class="small text-muted mb-0">{{ text }}</p>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Active SOS alerts -->
+  {% if recent_sos %}
+  <div class="card p-4">
+    <h6 style="font-family:'Cormorant Garamond',serif;color:var(--text);font-weight:700;margin-bottom:1rem">
+      <i class="fas fa-siren-on me-2" style="color:var(--red-lt)"></i>Active Alerts ({{ recent_sos|length }})
+    </h6>
+    {% for s in recent_sos %}
+    <div class="glass p-3 mb-3" style="border-left:3px solid var(--red)">
+      <div class="d-flex justify-content-between align-items-start mb-1 flex-wrap gap-1">
+        <strong style="color:var(--text);font-size:0.9rem">{{ s['sname'] }}</strong>
+        <span class="bb" style="font-size:0.7rem;padding:1px 8px">{{ s['blood_group'] }}</span>
+      </div>
+      <div class="small text-muted mb-1"><i class="fas fa-hospital me-1" style="color:var(--red-lt)"></i>{{ s['location'] }}</div>
+      {% if s['sphone'] %}<div class="small" style="color:#6fcf97"><i class="fas fa-phone me-1"></i>{{ s['sphone'] }}</div>{% endif %}
+      {% if s['message'] %}<div class="small text-muted fst-italic mt-1">"{{ s['message'][:80] }}"</div>{% endif %}
+      <div class="d-flex justify-content-between align-items-center mt-2">
+        <span class="small text-muted" style="font-size:0.72rem">{{ s['created_at'][5:16] }}</span>
+        {% if is_admin(user) or s['sender_id'] == user['id'] %}
+        <a href="{{ url_for('resolve_sos', sid=s['id']) }}" class="small" style="color:#6fcf97">Mark Resolved</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+</div>
+{% endblock %}

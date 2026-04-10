@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Hospital Requests - LifeLink{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+  <div>
+    <h2 class="stitle mb-2">Hospitals Needing Blood</h2>
+    <p class="text-muted mb-0">Live view of blood requirements submitted by hospitals so donors can respond faster.</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('hospital_request') }}" class="btn btn-red"><i class="fas fa-plus me-2"></i>New Hospital Request</a>
+    <a href="{{ url_for('dashboard') }}" class="btn" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:10px">Dashboard</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span><i class="fas fa-hospital me-2"></i>Hospital Blood Requests</span>
+    <span class="bb" style="font-size:0.75rem">{{ requests_list|length }} Total</span>
+  </div>
+  <div class="card-body p-0">
+    {% if requests_list %}
+    <div class="table-responsive">
+      <table class="table mb-0 align-middle">
+        <thead>
+          <tr>
+            <th>Hospital Name</th>
+            <th>Blood Group</th>
+            <th>Units Required</th>
+            <th>Location</th>
+            <th>Contact Number</th>
+            <th>Request Date</th>
+            <th>Status</th>
+            <th>Donor Response</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in requests_list %}
+          <tr>
+            <td><strong style="color:var(--text)">{{ r['hospital_name'] }}</strong></td>
+            <td><span class="bb">{{ r['blood_group'] }}</span></td>
+            <td>{{ r['units_required'] }}</td>
+            <td class="text-muted">{{ r['location'] }}</td>
+            <td>{{ r['contact_number'] }}</td>
+            <td class="text-muted">{{ r['request_date'][:16] }}</td>
+            <td>
+              <span class="pill {% if r['status'] == 'pending' %}status-pending{% elif r['status'] == 'accepted' %}status-accepted{% else %}status-completed{% endif %}">
+                {{ r['status'].title() }}
+              </span>
+            </td>
+            <td style="min-width:240px">
+              {% if r['status'] == 'accepted' %}
+              <div class="small" style="color:var(--text)">
+                <strong>{{ r['responder_name'] }}</strong>
+                {% if r['responder_contact'] %}<br><span style="color:#6fcf97"><i class="fas fa-phone me-1"></i>{{ r['responder_contact'] }}</span>{% endif %}
+                {% if r['response_message'] %}<br><span class="text-muted fst-italic">"{{ r['response_message'] }}"</span>{% endif %}
+                {% if r['responded_at'] %}<br><span class="text-muted">Responded: {{ r['responded_at'][:16] }}</span>{% endif %}
+              </div>
+              {% else %}
+              <span class="small text-muted">No donor has responded yet.</span>
+              {% endif %}
+            </td>
+            <td style="min-width:260px">
+              {% if user_can_donate(user) and r['status'] == 'pending' %}
+              <form method="POST" action="{{ url_for('hospital_request_respond', rid=r['id']) }}" class="d-grid gap-2">
+                <input type="text" name="responder_contact" class="form-control form-control-sm" placeholder="Your contact number" value="{{ user['phone'] or '' }}">
+                <textarea name="response_message" class="form-control form-control-sm" rows="2" placeholder="Optional message to hospital">I am available to help with this request.</textarea>
+                <button type="submit" class="btn btn-sm btn-red"><i class="fas fa-hand-holding-medical me-1"></i>Accept & Send Info</button>
+              </form>
+              {% elif r['status'] == 'accepted' %}
+              <span class="small text-muted">Response shared</span>
+              {% else %}
+              <span class="small text-muted">Closed</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="fas fa-hospital-user fa-3x mb-3" style="opacity:0.15"></i>
+      <p class="mb-2">No hospital requests yet.</p>
+      <p class="small mb-3">Create the first request to notify the donor community.</p>
+      <a href="{{ url_for('hospital_request') }}" class="btn btn-red"><i class="fas fa-plus me-2"></i>Create Request</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

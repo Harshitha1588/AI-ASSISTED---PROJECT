@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Send Request — LifeLink{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-lg-7">
+<div class="card mb-4 p-4" style="border:1px solid rgba(196,18,48,0.3);background:linear-gradient(135deg,rgba(196,18,48,0.06),var(--card-bg))">
+  <div class="d-flex align-items-center gap-4">
+    <div class="av" style="width:80px;height:80px;font-size:2rem">{{ donor['name'][0].upper() }}</div>
+    <div class="flex-grow-1">
+      <h4 style="font-family:'Cormorant Garamond',serif;font-weight:700;color:var(--text);margin-bottom:6px">{{ donor['name'] }}</h4>
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        <span class="bb">{{ donor['blood_group'] }}</span>
+        <span class="small text-muted"><i class="fas fa-location-dot me-1" style="color:var(--red-lt)"></i>{{ donor['location'] }}</span>
+        {% if donor['age'] %}<span class="small text-muted">Age {{ donor['age'] }}</span>{% endif %}
+      </div>
+      {% if donor['avg_rating'] %}<div class="stars small">{% for i in range(5) %}<i class="fas fa-star {% if i >= donor['avg_rating']|int %}text-muted{% endif %}"></i>{% endfor %}<span class="text-muted ms-1">{{ donor['avg_rating'] }}/5</span></div>{% endif %}
+    </div>
+    <div class="text-end">
+      <div style="font-family:'Cormorant Garamond',serif;font-size:2.5rem;font-weight:700;color:var(--red-lt)">{{ donor['donations'] }}</div>
+      <div class="small text-muted">Donations</div>
+    </div>
+  </div>
+</div>
+<div class="card p-4">
+  <h4 class="stitle"><i class="fas fa-paper-plane me-2"></i>Send Blood Request</h4>
+  <div class="alert alert-info mb-3 small"><i class="fas fa-clock me-2"></i>Requests automatically expire after <strong>48 hours</strong> if the donor does not respond.</div>
+  <form method="POST">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">Units Required</label>
+        <input type="number" name="units" class="form-control" value="1" min="1" max="10" required>
+        <div class="form-text text-muted">1 unit ≈ 450 ml</div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Urgency Level *</label>
+        <select name="urgency" class="form-select" required>
+          <option value="normal">Normal</option>
+          <option value="urgent">Urgent</option>
+          <option value="emergency">Emergency</option>
+        </select>
+      </div>
+      <div class="col-12">
+        <label class="form-label">Hospital / Location</label>
+        <input type="text" name="hospital" class="form-control" placeholder="e.g. Apollo Hospital, Ward 3">
+      </div>
+      <div class="col-12">
+        <label class="form-label">Message to Donor</label>
+        <textarea name="message" class="form-control" rows="4" placeholder="Describe your situation, patient name, contact info…"></textarea>
+      </div>
+    </div>
+    <div class="d-grid gap-2 mt-4">
+      <button type="submit" class="btn-red btn py-2"><i class="fas fa-paper-plane me-2"></i>Send Request</button>
+      <a href="{{ url_for('search') }}" class="btn btn-outline-red py-2"><i class="fas fa-arrow-left me-2"></i>Back</a>
+    </div>
+  </form>
+</div>
+</div>
+</div>
+{% endblock %}

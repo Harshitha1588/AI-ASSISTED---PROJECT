@@ -1,0 +1,618 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - LifeLink{% endblock %}
+{% block head %}
+<style>
+.mini-chart-wrap{height:80px}
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="d-flex align-items-start align-items-md-center justify-content-between flex-column flex-md-row gap-3 mb-4">
+  <div class="d-flex align-items-center gap-3">
+    <div class="av av-lg">{{ user['name'][0].upper() }}</div>
+    <div>
+      <h2 style="font-family:'Cormorant Garamond',serif;font-weight:700;color:var(--text);margin-bottom:4px">{{ user['name'] }}</h2>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <span class="bb">{{ user['blood_group'] }}</span>
+        {% for label in user_role_labels(user) %}
+        <span class="pill {% if label == 'Donor' %}status-accepted{% elif label == 'Receiver' %}status-completed{% else %}" style="background:#2b1f0d;color:var(--gold){% endif %}">
+          <i class="fas fa-{% if label == 'Donor' %}tint{% elif label == 'Receiver' %}user-injured{% else %}shield-halved{% endif %} me-1"></i>{{ label }}
+        </span>
+        {% endfor %}
+        {% if user_can_donate(user) %}
+        <span class="pill" style="{% if user['available'] %}background:#0d2b1a;color:#6fcf97{% else %}background:#252538;color:#8B8BA7{% endif %}">
+          {% if user['available'] %}<span class="avail-dot"></span>Available{% else %}Unavailable{% endif %}
+        </span>
+        {% endif %}
+        {% if badge and user_can_donate(user) %}<span class="badge-pill" style="color:{{ badge[2] }};background:{{ badge[2] }}22;font-size:0.72rem">{{ badge[1] }} {{ badge[0] }}</span>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    {% if user_can_donate(user) and days_wait > 0 %}
+    <span class="pill" style="background:#2b1f0d;color:#f2994a;padding:8px 14px;font-size:0.82rem">
+      <i class="fas fa-hourglass-half me-1"></i>Eligible in {{ days_wait }} days
+    </span>
+    {% endif %}
+    {% if user_can_donate(user) %}
+    <form method="POST" action="{{ url_for('toggle') }}" class="d-inline">
+      <button type="submit" class="btn btn-sm btn-outline-red"><i class="fas fa-toggle-{% if user['available'] %}on{% else %}off{% endif %} me-1"></i>Toggle</button>
+    </form>
+    {% endif %}
+    <a href="{{ url_for('profile') }}" class="btn btn-sm btn-outline-red"><i class="fas fa-pen me-1"></i>Edit</a>
+  </div>
+</div>
+
+{% if user_can_donate(user) %}
+{% if user_can_request(user) %}
+<div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+  <h4 style="font-family:'Cormorant Garamond',serif;font-weight:700;color:var(--text);margin:0">Donation Hub</h4>
+  <span class="small text-muted">Incoming requests and donor activity</span>
+</div>
+{% endif %}
+
+{% if donor_empty_state %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="stat-card text-center">
+    <div style="color:var(--red-lt);font-size:1.2rem;margin-bottom:4px"><i class="fas fa-droplet"></i></div>
+    <div class="stat-num">{{ user['blood_group'] }}</div><div class="small text-muted">Blood Group</div>
+  </div></div>
+  <div class="col-6 col-md-3"><div class="stat-card text-center">
+    <div style="color:#6fcf97;font-size:1.2rem;margin-bottom:4px"><i class="fas fa-circle-check"></i></div>
+    <div style="font-family:'Cormorant Garamond',serif;font-size:2rem;font-weight:700;color:#6fcf97">{% if user['available'] %}Live{% else %}Paused{% endif %}</div><div class="small text-muted">Availability</div>
+  </div></div>
+  <div class="col-6 col-md-3"><div class="stat-card text-center">
+    <div style="color:var(--gold);font-size:1.2rem;margin-bottom:4px"><i class="fas fa-heart-pulse"></i></div>
+    <div style="font-family:'Cormorant Garamond',serif;font-size:2rem;font-weight:700;color:var(--gold)">{% if days_wait > 0 %}{{ days_wait }}d{% else %}Ready{% endif %}</div><div class="small text-muted">Eligibility</div>
+  </div></div>
+  <div class="col-6 col-md-3"><div class="stat-card text-center">
+    <div style="color:#56ccf2;font-size:1.2rem;margin-bottom:4px"><i class="fas fa-tent"></i></div>
+    <div class="stat-num">{{ upcoming_camp_count }}</div><div class="small text-muted">Active Camps</div>
+  </div></div>
+</div>
+{% else %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="stat-card text-center">
+    <div style="color:var(--red-lt);font-size:1.2rem;margin-bottom:4px"><i class="fas fa-inbox"></i></div>
+    <div class="stat-num">{{ all_reqs|length }}</div><div class="small text-muted">Total Requests</div>
+  </div></div>
+  <div class="col-6 col-md-3"><div class="stat-card text-center">
+    <div style="color:var(--gold);font-size:1.2rem;margin-bottom:4px"><i class="fas fa-hourglass-half"></i></div>
+    <div class="stat-num">{{ pending|length }}</div><div class="small text-muted">Pending</div>
+  </div></div>
+  <div class="col-6 col-md-3"><div class="stat-card text-center">
+    <div style="color:#6fcf97;font-size:1.2rem;margin-bottom:4px"><i class="fas fa-tint"></i></div>
+    <div class="stat-num">{{ user['donations'] }}</div><div class="small text-muted">Donations</div>
+  </div></div>
+  <div class="col-6 col-md-3"><div class="stat-card text-center">
+    <div style="color:var(--gold);font-size:1.2rem;margin-bottom:4px"><i class="fas fa-star"></i></div>
+    <div class="stat-num">{{ user['avg_rating'] if user['avg_rating'] else '-' }}</div><div class="small text-muted">Rating</div>
+  </div></div>
+</div>
+{% endif %}
+
+{% if donor_empty_state %}
+<div class="card mb-4 p-4">
+  <div class="row g-4 align-items-center">
+    <div class="col-lg-8">
+      <h4 style="font-family:'Cormorant Garamond',serif;font-weight:700;color:var(--text);margin-bottom:0.5rem">Your donor profile is ready</h4>
+      <p class="text-muted mb-3">This account does not have request history yet, so the dashboard highlights useful next steps instead of only empty numbers. Stay available, keep your profile complete, and join a nearby camp while the system looks for matching requests.</p>
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ url_for('camps') }}" class="btn-red btn"><i class="fas fa-tent me-2"></i>Browse Camps</a>
+        <a href="{{ url_for('profile') }}" class="btn btn-outline-red"><i class="fas fa-pen me-2"></i>Complete Profile</a>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="glass p-3 h-100">
+        <div class="small text-muted mb-2">Quick checklist</div>
+        <div class="small mb-2" style="color:var(--text)"><i class="fas fa-circle-check me-2" style="color:#6fcf97"></i>Availability is {% if user['available'] %}on{% else %}off{% endif %}</div>
+        <div class="small mb-2" style="color:var(--text)"><i class="fas fa-heart-pulse me-2" style="color:var(--gold)"></i>{% if days_wait > 0 %}Eligible in {{ days_wait }} days{% else %}Eligible to donate now{% endif %}</div>
+        <div class="small" style="color:var(--text)"><i class="fas fa-tent me-2" style="color:#56ccf2"></i>{{ upcoming_camp_count }} active camp{{ 's' if upcoming_camp_count != 1 else '' }} in the system</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="card mb-4 p-4">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h6 style="font-family:'Cormorant Garamond',serif;color:var(--text);font-weight:700;margin:0">Activity - Last 7 Days</h6>
+  </div>
+  <canvas id="donorActChart" height="60"></canvas>
+</div>
+{% endif %}
+
+{% if pending %}
+<div class="card mb-4">
+  <div class="card-header"><i class="fas fa-bell me-2"></i>Pending Requests ({{ pending|length }})</div>
+  <div class="card-body">
+    {% for r in pending %}
+    <div class="card mb-3 p-3" style="border-left:3px solid {% if r['urgency']=='emergency' %}#eb5757{% elif r['urgency']=='urgent' %}#f2994a{% else %}#6fcf97{% endif %};background:var(--ink3)">
+      <div class="d-flex align-items-start gap-3 flex-wrap">
+        <div class="av av-sm flex-shrink-0">{{ r['receiver_name'][0].upper() }}</div>
+        <div class="flex-grow-1">
+          <div class="d-flex flex-wrap gap-2 align-items-center mb-1">
+            <strong style="color:var(--text)">{{ r['receiver_name'] }}</strong>
+            <span class="bb">{{ r['bg'] }}</span>
+            <span class="pill u-{{ r['urgency'] }}">{{ r['urgency'].title() }}</span>
+            <span class="text-muted small ms-auto">{{ r['created_at'][:16] }}</span>
+          </div>
+          <div class="small text-muted mb-1">
+            <i class="fas fa-location-dot me-1" style="color:var(--red-lt)"></i>{{ r['loc'] }}
+            {% if r['ph'] %}&nbsp;Â·&nbsp;<i class="fas fa-phone me-1" style="color:#6fcf97"></i>{{ r['ph'] }}{% endif %}
+            &nbsp;Â·&nbsp;{{ r['units'] }} unit(s)
+            {% if r['hospital'] %}&nbsp;Â·&nbsp;<i class="fas fa-hospital me-1" style="color:#56ccf2"></i>{{ r['hospital'] }}{% endif %}
+          </div>
+          {% if r['message'] %}<div class="small fst-italic text-muted">"{{ r['message'] }}"</div>{% endif %}
+          {% if r['expires_at'] %}<div class="small mt-1" style="color:#f2994a"><i class="fas fa-clock me-1"></i>Expires: {{ r['expires_at'][:16] }}</div>{% endif %}
+        </div>
+        <div class="d-flex gap-2 flex-shrink-0 flex-column">
+          <form method="POST" action="{{ url_for('request_action', rid=r['id'], action='accept') }}" class="d-inline m-0">
+            <button type="submit" class="btn btn-sm" style="background:#0d2b1a;color:#6fcf97;border-radius:8px"><i class="fas fa-check me-1"></i>Accept</button>
+          </form>
+          <form method="POST" action="{{ url_for('request_action', rid=r['id'], action='reject') }}" class="d-inline m-0" onsubmit="return confirm('Reject?')">
+            <button type="submit" class="btn btn-sm" style="background:#2b0d14;color:#eb5757;border-radius:8px"><i class="fas fa-xmark me-1"></i>Reject</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="card mb-4">
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <span><i class="fas fa-heart-pulse me-2" style="color:var(--red-lt)"></i>Open Requests Matching Your Blood Group</span>
+    <span class="bb" style="font-size:0.75rem">{{ match_group }}</span>
+  </div>
+  <div class="card-body p-0">
+    {% if open_requests %}
+    <div class="table-responsive"><table class="table mb-0">
+      <thead><tr><th>Receiver</th><th>Blood</th><th>Urgency</th><th>Hospital</th><th>Date</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for r in open_requests %}
+      <tr>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div class="av av-sm">{{ r['receiver_name'][0].upper() }}</div>
+            <div>
+              <strong style="color:var(--text)">{{ r['receiver_name'] }}</strong>
+              <br><span class="small text-muted"><i class="fas fa-location-dot me-1" style="color:var(--red-lt)"></i>{{ r['loc'] }}</span>
+            </div>
+          </div>
+        </td>
+        <td><span class="bb">{{ r['bg'] }}</span> <span class="small text-muted">Ã— {{ r['units'] }}</span></td>
+        <td><span class="pill u-{{ r['urgency'] }}">{{ r['urgency'].title() }}</span></td>
+        <td class="small text-muted">{{ r['hospital'] or 'â€”' }}</td>
+        <td class="small text-muted">{{ r['created_at'][:10] }}</td>
+        <td>
+          <form method="POST" action="{{ url_for('request_action', rid=r['id'], action='accept') }}" class="d-inline m-0">
+            <button type="submit" class="btn btn-sm" style="background:#0d2b1a;color:#6fcf97;border-radius:8px;font-size:0.78rem"><i class="fas fa-check me-1"></i>Accept</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="fas fa-heart fa-3x mb-3" style="opacity:0.15"></i>
+      <p class="mb-2">{% if donor_empty_state %}No matching requests yet, which is normal for a fresh donor account.{% else %}No open blood requests matching your blood group right now.{% endif %}</p>
+      <p class="small mt-1 mb-3">You'll be notified when someone needs <span class="bb" style="font-size:0.75rem;padding:2px 8px">{{ match_group }}</span> blood. Until then, joining a camp is a great way to start contributing.</p>
+      <div class="d-flex justify-content-center gap-2 flex-wrap mb-4">
+        <a href="{{ url_for('camps') }}" class="btn-red btn btn-sm px-4"><i class="fas fa-tent me-2"></i>See Camps</a>
+        <a href="{{ url_for('profile') }}" class="btn btn-sm" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px"><i class="fas fa-user-pen me-2"></i>Review Profile</a>
+      </div>
+      {% if upcoming_camps %}
+      <div class="row g-3 px-3 text-start">
+        {% for camp in upcoming_camps %}
+        <div class="col-md-4">
+          <div class="glass p-3 h-100">
+            <div class="small text-muted mb-1">{{ camp['date'] }}</div>
+            <div style="color:var(--text);font-weight:600">{{ camp['title'] }}</div>
+            <div class="small text-muted mt-1"><i class="fas fa-location-dot me-1" style="color:var(--red-lt)"></i>{{ camp['location'] }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <span><i class="fas fa-hospital me-2"></i>Hospital Blood Needs for {{ hospital_match_group }}</span>
+    <a href="{{ url_for('hospital_requests') }}" class="small" style="color:var(--gold);text-decoration:none">View all{% if hospital_requests_total %} ({{ hospital_requests_total }}){% endif %}</a>
+  </div>
+  <div class="card-body p-0">
+    <div class="p-3 border-bottom" style="border-color:var(--border) !important">
+      <form method="GET" action="{{ url_for('dashboard') }}" class="row g-2 align-items-center">
+        <div class="col-md-5">
+          <select name="hospital_bg" class="form-select">
+            {% for bg in all_groups %}
+            <option value="{{ bg }}" {% if hospital_match_group == bg %}selected{% endif %}>{{ bg }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-auto">
+          <button type="submit" class="btn btn-sm btn-red px-3"><i class="fas fa-search me-1"></i>Search</button>
+        </div>
+        {% if hospital_match_group != match_group %}
+        <div class="col-auto">
+          <a href="{{ url_for('dashboard') }}" class="btn btn-sm" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px">Reset</a>
+        </div>
+        {% endif %}
+        <div class="col-12">
+          <div class="small text-muted">Default filter uses your account blood group <span class="bb" style="font-size:0.7rem;padding:2px 8px">{{ match_group }}</span>.</div>
+        </div>
+      </form>
+    </div>
+    {% if hospital_matches %}
+    <div class="table-responsive"><table class="table mb-0">
+      <thead><tr><th>Hospital</th><th>Blood</th><th>Units</th><th>Location</th><th>Contact</th><th>Date</th></tr></thead>
+      <tbody>
+      {% for r in hospital_matches %}
+      <tr>
+        <td><strong style="color:var(--text)">{{ r['hospital_name'] }}</strong></td>
+        <td><span class="bb">{{ r['blood_group'] }}</span></td>
+        <td>{{ r['units_required'] }}</td>
+        <td class="small text-muted"><i class="fas fa-location-dot me-1" style="color:var(--red-lt)"></i>{{ r['location'] }}</td>
+        <td class="small" style="color:#6fcf97">{{ r['contact_number'] }}</td>
+        <td class="small text-muted">{{ r['request_date'][:10] }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}
+    <div class="text-center py-4 text-muted">
+      <i class="fas fa-hospital-user fa-2x mb-3" style="opacity:0.15"></i>
+      <p class="mb-1">No hospital requests currently match {{ hospital_match_group }}.</p>
+      <p class="small mb-0">We will surface new hospital needs here when they appear.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <span><i class="fas fa-clock-rotate-left me-2"></i>My Donation History</span>
+    <a href="{{ url_for('profile') }}" class="small" style="color:var(--gold);text-decoration:none">View profile history</a>
+  </div>
+  <div class="card-body p-0">
+    {% if donation_history %}
+    <div class="px-3 pt-3 small text-muted">Showing saved donation entries for your <span class="bb" style="font-size:0.72rem;padding:2px 8px">{{ user['blood_group'] }}</span> account.</div>
+    <div class="table-responsive"><table class="table mb-0">
+      <thead><tr><th>Date</th><th>Blood Group</th><th>Hospital / Camp</th></tr></thead>
+      <tbody>
+      {% for record in donation_history %}
+      <tr>
+        <td class="small text-muted">{{ record['donation_date'][:10] }}</td>
+        <td><span class="bb">{{ record['blood_group'] }}</span></td>
+        <td style="color:var(--text)">{{ record['hospital_or_camp'] }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}
+    <div class="text-center py-4 text-muted">
+      <i class="fas fa-clock-rotate-left fa-2x mb-3" style="opacity:0.15"></i>
+      <p class="mb-1">No donation records have been saved yet.</p>
+      <p class="small mb-0">The next completed donation will appear here automatically.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if all_reqs %}
+<div class="card">
+  <div class="card-header"><i class="fas fa-clock-rotate-left me-2"></i>Request History</div>
+  <div class="card-body p-0">
+    <div class="table-responsive"><table class="table mb-0">
+      <thead><tr><th>Receiver</th><th>Blood</th><th>Urgency</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for r in all_reqs %}
+      <tr>
+        <td><strong style="color:var(--text)">{{ r['receiver_name'] }}</strong>{% if r['ph'] and r['status'] in ['accepted','completed'] %}<br><span class="small" style="color:#6fcf97">{{ r['ph'] }}</span>{% endif %}</td>
+        <td><span class="bb">{{ r['bg'] }}</span></td>
+        <td><span class="pill u-{{ r['urgency'] }}">{{ r['urgency'].title() }}</span></td>
+        <td><span class="pill status-{{ r['status'] }}">{{ r['status'].title() }}</span></td>
+        <td class="small text-muted">{{ r['created_at'][:10] }}</td>
+        <td>
+          <div class="d-flex gap-1 flex-wrap">
+            {% if r['status'] == 'accepted' %}
+            <form method="POST" action="{{ url_for('complete', rid=r['id']) }}" class="d-inline m-0">
+              <button type="submit" class="btn btn-sm" style="background:#0d2b1a;color:#6fcf97;border-radius:7px;font-size:0.78rem">Complete</button>
+            </form>
+            <a href="{{ url_for('chat', rid=r['id']) }}" class="btn btn-sm" style="background:#0d1f2b;color:#56ccf2;border-radius:7px;font-size:0.78rem">
+              Chat{% if msg_counts[r['id']] > 0 %} <span style="background:var(--red);color:#fff;border-radius:10px;padding:0 5px;font-size:0.7rem">{{ msg_counts[r['id']] }}</span>{% endif %}
+            </a>
+            {% elif r['status'] == 'completed' %}
+            <a href="{{ url_for('certificate', did=user['id']) }}" class="btn btn-sm" style="background:#2b1f0d;color:var(--gold);border-radius:7px;font-size:0.78rem">Certificate</a>
+            <a href="{{ url_for('chat', rid=r['id']) }}" class="btn btn-sm" style="background:#0d1f2b;color:#56ccf2;border-radius:7px;font-size:0.78rem">Chat</a>
+            {% else %}<span class="text-muted small">â€”</span>{% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+</div>
+{% else %}
+<div class="card">
+  <div class="card-header"><i class="fas fa-clock-rotate-left me-2"></i>Request History</div>
+  <div class="card-body text-center py-5 text-muted">
+    <i class="fas fa-inbox fa-3x mb-3" style="opacity:0.15"></i>
+    <p class="mb-2">No direct donation requests have reached you yet.</p>
+    <p class="small mb-3">When a receiver contacts you or you start helping through requests, your full history will appear here.</p>
+    <a href="{{ url_for('camps') }}" class="btn-red btn px-4"><i class="fas fa-tent me-2"></i>Explore Blood Camps</a>
+  </div>
+</div>
+{% endif %}
+{% endif %}
+
+{% if user_can_request(user) %}
+{% if user_can_donate(user) %}
+<div class="divider"></div>
+<div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+  <h4 style="font-family:'Cormorant Garamond',serif;font-weight:700;color:var(--text);margin:0">Request Hub</h4>
+  <span class="small text-muted">Search donors, send requests, and track responses</span>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="stat-card text-center">
+    <div style="color:var(--red-lt);font-size:1.2rem;margin-bottom:4px"><i class="fas fa-paper-plane"></i></div>
+    <div class="stat-num">{{ sent|length }}</div><div class="small text-muted">Sent</div>
+  </div></div>
+  <div class="col-6 col-md-3"><div class="stat-card text-center">
+    <div style="color:#6fcf97;font-size:1.2rem;margin-bottom:4px"><i class="fas fa-circle-check"></i></div>
+    <div class="stat-num">{{ sent|selectattr('status','eq','accepted')|list|length }}</div><div class="small text-muted">Accepted</div>
+  </div></div>
+  <div class="col-6 col-md-3"><div class="stat-card text-center">
+    <div style="color:#56ccf2;font-size:1.2rem;margin-bottom:4px"><i class="fas fa-flag-checkered"></i></div>
+    <div class="stat-num">{{ sent|selectattr('status','eq','completed')|list|length }}</div><div class="small text-muted">Completed</div>
+  </div></div>
+  <div class="col-6 col-md-3"><div class="stat-card text-center">
+    <div style="color:var(--gold);font-size:1.2rem;margin-bottom:4px"><i class="fas fa-users"></i></div>
+    <div class="stat-num">{{ donors|length }}</div><div class="small text-muted">Matching Donors</div>
+  </div></div>
+</div>
+
+<div class="card mb-4 p-4">
+  <h6 style="font-family:'Cormorant Garamond',serif;color:var(--text);font-weight:700;margin-bottom:8px">Request Activity â€” Last 7 Days</h6>
+  <canvas id="receiverActChart" height="60"></canvas>
+</div>
+
+<div class="d-flex gap-3 mb-4 flex-wrap">
+  <a href="{{ url_for('search') }}" class="btn-red btn px-4"><i class="fas fa-magnifying-glass me-2"></i>Find Matching Donors</a>
+  <a href="{{ url_for('hospital_requests') }}" class="btn px-4" style="background:#0d1f2b;color:#56ccf2;font-weight:700;border-radius:10px"><i class="fas fa-hospital me-2"></i>Hospital Requests</a>
+  <a href="{{ url_for('sos') }}" class="btn px-4" style="background:linear-gradient(135deg,#8B0000,#FF0033);color:#fff;font-weight:700;border-radius:10px"><i class="fas fa-siren-on me-2"></i>SOS Emergency</a>
+  <a href="{{ url_for('camps') }}" class="btn px-4" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:10px"><i class="fas fa-tent me-2"></i>Find Camps</a>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <span><i class="fas fa-hospital me-2"></i>Latest Hospital Blood Requests</span>
+    <a href="{{ url_for('hospital_requests') }}" class="small" style="color:var(--gold);text-decoration:none">Open list</a>
+  </div>
+  <div class="card-body p-0">
+    {% if latest_hospital_requests %}
+    <div class="table-responsive"><table class="table mb-0">
+      <thead><tr><th>Hospital</th><th>Blood</th><th>Units</th><th>Location</th><th>Date</th></tr></thead>
+      <tbody>
+      {% for r in latest_hospital_requests %}
+      <tr>
+        <td><strong style="color:var(--text)">{{ r['hospital_name'] }}</strong></td>
+        <td><span class="bb">{{ r['blood_group'] }}</span></td>
+        <td>{{ r['units_required'] }}</td>
+        <td class="small text-muted">{{ r['location'] }}</td>
+        <td class="small text-muted">{{ r['request_date'][:10] }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}
+    <div class="text-center py-4 text-muted">
+      <i class="fas fa-hospital-user fa-2x mb-3" style="opacity:0.15"></i>
+      <p class="mb-0">No hospital requests have been posted yet.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <span><i class="fas fa-tint me-2"></i>Find Donor Matches for {{ match_group }} ({{ donors|length }})</span>
+    <span class="small text-muted">Auto-detected from your profile</span>
+  </div>
+  <div class="card-body p-0">
+    <div class="px-3 pt-3 small text-muted">Only donors with the same blood group as your logged-in account are shown here.</div>
+    {% if donors %}
+    <div class="table-responsive"><table class="table mb-0">
+      <thead><tr><th>Name</th><th>Blood</th><th>Location</th><th>Phone</th><th>Donations</th><th>Rating</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for d in donors %}
+      <tr>
+        <td><div class="d-flex align-items-center gap-2"><div class="av av-sm">{{ d['name'][0].upper() }}</div>
+          <a href="{{ url_for('donor_profile', did=d['id']) }}" style="color:var(--text);text-decoration:none;font-weight:600">{{ d['name'] }}</a>
+        </div></td>
+        <td><span class="bb">{{ d['blood_group'] }}</span></td>
+        <td class="small text-muted"><i class="fas fa-location-dot me-1" style="color:var(--red-lt)"></i>{{ d['location'] }}</td>
+        <td class="small text-muted">{{ d['phone'] or 'â€”' }}</td>
+        <td><span style="font-family:'Cormorant Garamond',serif;font-weight:700;color:var(--red-lt)">{{ d['donations'] }}</span></td>
+        <td>{% if d['avg_rating'] %}<span class="stars small">{% for i in range(5) %}<i class="fas fa-star {% if i >= d['avg_rating']|int %}text-muted{% endif %}"></i>{% endfor %}</span><span class="small text-muted ms-1">{{ d['avg_rating'] }}</span>{% else %}<span class="small text-muted">â€”</span>{% endif %}</td>
+        <td><a href="{{ url_for('send_request', donor_id=d['id']) }}" class="btn btn-sm" style="background:linear-gradient(135deg,var(--red),var(--red-dk));color:#fff;border-radius:8px;font-size:0.8rem"><i class="fas fa-paper-plane me-1"></i>Request</a></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}
+    <div class="text-center py-5 text-muted"><i class="fas fa-tint fa-3x mb-3" style="opacity:0.2"></i><p>No active {{ match_group }} donors are available right now. <a href="{{ url_for('sos') }}">Send an SOS</a>.</p></div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <span><i class="fas fa-list me-2"></i>My Blood Requests</span>
+    {% if sent %}
+    <span class="small text-muted">{{ sent|length }} request{{ 's' if sent|length != 1 }}</span>
+    {% endif %}
+  </div>
+  <div class="card-body p-0">
+    {% if sent %}
+    <div class="table-responsive"><table class="table mb-0">
+      <thead><tr><th>Donor</th><th>Blood</th><th>Hospital</th><th>Urgency</th><th>Donor's Response</th><th>Date</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for r in sent %}
+      <tr>
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div class="av av-sm" style="font-size:0.75rem">{{ r['donor_name'][0].upper() }}</div>
+            <div>
+              <strong style="color:var(--text)">{{ r['donor_name'] }}</strong>
+              {% if r['status'] in ['accepted','completed'] and r['ph'] %}
+              <br><span class="small" style="color:#6fcf97"><i class="fas fa-phone me-1"></i>{{ r['ph'] }}</span>
+              {% endif %}
+            </div>
+          </div>
+        </td>
+        <td><span class="bb">{{ r['blood_group'] }}</span> <span class="small text-muted">Ã— {{ r['units'] }}</span></td>
+        <td class="small text-muted">{{ r['hospital'] or 'â€”' }}</td>
+        <td><span class="pill u-{{ r['urgency'] }}">{{ r['urgency'].title() }}</span></td>
+        <td>
+          {% if r['status'] == 'accepted' %}
+          <div style="display:flex;align-items:center;gap:6px">
+            <div style="width:28px;height:28px;background:linear-gradient(135deg,#0d2b1a,#1a4a2e);border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(111,207,151,0.4);flex-shrink:0">
+              <i class="fas fa-check" style="color:#6fcf97;font-size:0.65rem"></i>
+            </div>
+            <div>
+              <div style="color:#6fcf97;font-weight:600;font-size:0.82rem">Accepted âœ“</div>
+              <div class="small text-muted" style="font-size:0.72rem">Donor agreed to help</div>
+            </div>
+          </div>
+          {% elif r['status'] == 'completed' %}
+          <div style="display:flex;align-items:center;gap:6px">
+            <div style="width:28px;height:28px;background:linear-gradient(135deg,#0d1f2b,#1a3a4a);border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(86,204,242,0.4);flex-shrink:0">
+              <i class="fas fa-flag-checkered" style="color:#56ccf2;font-size:0.65rem"></i>
+            </div>
+            <div>
+              <div style="color:#56ccf2;font-weight:600;font-size:0.82rem">Completed âœ“</div>
+              <div class="small text-muted" style="font-size:0.72rem">Donation done</div>
+            </div>
+          </div>
+          {% elif r['status'] == 'rejected' %}
+          <div style="display:flex;align-items:center;gap:6px">
+            <div style="width:28px;height:28px;background:#2b0d14;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(235,87,87,0.4);flex-shrink:0">
+              <i class="fas fa-xmark" style="color:#eb5757;font-size:0.65rem"></i>
+            </div>
+            <div>
+              <div style="color:#eb5757;font-weight:600;font-size:0.82rem">Declined</div>
+              <div class="small text-muted" style="font-size:0.72rem">Try another donor</div>
+            </div>
+          </div>
+          {% elif r['status'] == 'expired' %}
+          <div style="display:flex;align-items:center;gap:6px">
+            <div style="width:28px;height:28px;background:#252520;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(242,153,74,0.4);flex-shrink:0">
+              <i class="fas fa-hourglass-end" style="color:#f2994a;font-size:0.65rem"></i>
+            </div>
+            <div>
+              <div style="color:#f2994a;font-weight:600;font-size:0.82rem">Expired</div>
+              <div class="small text-muted" style="font-size:0.72rem">No response in 48h</div>
+            </div>
+          </div>
+          {% else %}
+          <div style="display:flex;align-items:center;gap:6px">
+            <div style="width:28px;height:28px;background:#1c1c2e;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(139,139,167,0.3);flex-shrink:0;animation:pulse 2s infinite">
+              <i class="fas fa-clock" style="color:#8B8BA7;font-size:0.65rem"></i>
+            </div>
+            <div>
+              <div style="color:#8B8BA7;font-weight:600;font-size:0.82rem">Awaiting Reply</div>
+              <div class="small text-muted" style="font-size:0.72rem">Pending donor response</div>
+            </div>
+          </div>
+          {% endif %}
+        </td>
+        <td class="small text-muted">{{ r['created_at'][:10] }}</td>
+        <td>
+          <div class="d-flex gap-1 flex-wrap">
+            {% if r['status'] == 'accepted' %}
+            <form method="POST" action="{{ url_for('complete', rid=r['id']) }}" class="d-inline m-0">
+              <button type="submit" class="btn btn-sm" style="background:#0d2b1a;color:#6fcf97;border-radius:7px;font-size:0.78rem"><i class="fas fa-check me-1"></i>Complete</button>
+            </form>
+            <a href="{{ url_for('chat', rid=r['id']) }}" class="btn btn-sm" style="background:#0d1f2b;color:#56ccf2;border-radius:7px;font-size:0.78rem">
+              <i class="fas fa-comment me-1"></i>Chat{% if msg_counts[r['id']] > 0 %} <span style="background:var(--red);color:#fff;border-radius:10px;padding:0 5px;font-size:0.7rem">{{ msg_counts[r['id']] }}</span>{% endif %}
+            </a>
+            {% elif r['status'] == 'completed' %}
+            <a href="{{ url_for('rate', rid=r['id']) }}" class="btn btn-sm" style="background:#2b1f0d;color:var(--gold);border-radius:7px;font-size:0.78rem"><i class="fas fa-star me-1"></i>Rate</a>
+            <a href="{{ url_for('chat', rid=r['id']) }}" class="btn btn-sm" style="background:#0d1f2b;color:#56ccf2;border-radius:7px;font-size:0.78rem"><i class="fas fa-comment me-1"></i>Chat</a>
+            {% elif r['status'] in ['rejected','expired'] %}
+            <a href="{{ url_for('search') }}" class="btn btn-sm" style="background:linear-gradient(135deg,var(--red),var(--red-dk));color:#fff;border-radius:7px;font-size:0.78rem"><i class="fas fa-search me-1"></i>Find Donor</a>
+            {% else %}
+            <span class="small text-muted" style="font-size:0.75rem;font-style:italic">Waiting...</span>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="fas fa-paper-plane fa-3x mb-3" style="opacity:0.15"></i>
+      <p class="mb-2">No requests sent yet.</p>
+      <p class="small mb-3">Find a compatible donor and send your first request.</p>
+      <a href="{{ url_for('search') }}" class="btn-red btn px-4"><i class="fas fa-magnifying-glass me-2"></i>Find Donors</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if notifs %}
+<div class="card mt-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="fas fa-bell me-2"></i>Recent Notifications</span>
+    <a href="{{ url_for('notifications') }}" class="btn btn-sm btn-outline-red" style="font-size:0.8rem">View All</a>
+  </div>
+  <div class="card-body">
+    {% for n in notifs %}
+    <div class="d-flex gap-3 align-items-start p-2 mb-2 rounded" style="background:{% if not n['is_read'] %}var(--surface){% else %}transparent{% endif %}">
+      <div style="width:34px;height:34px;border-radius:10px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:{% if n['kind']=='success' %}#0d2b1a{% elif n['kind']=='danger' %}#2b0d14{% elif n['kind']=='warning' %}#2b1f0d{% else %}#0d1f2b{% endif %}">
+        <i class="fas fa-{% if n['kind']=='success' %}check{% elif n['kind']=='danger' %}exclamation{% elif n['kind']=='warning' %}bell{% else %}info{% endif %} small" style="color:{% if n['kind']=='success' %}#6fcf97{% elif n['kind']=='danger' %}#eb5757{% elif n['kind']=='warning' %}#f2994a{% else %}#56ccf2{% endif %}"></i>
+      </div>
+      <div class="flex-grow-1">
+        <div class="small fw-600" style="color:var(--text)">{{ n['title'] }}</div>
+        <div class="small text-muted">{{ n['body'] }}</div>
+        <div class="small text-muted" style="font-size:0.72rem">{{ n['created_at'][:16] }}</div>
+      </div>
+      {% if not n['is_read'] %}<span class="pill" style="background:var(--red);color:#fff;font-size:0.68rem;padding:2px 8px;white-space:nowrap">New</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const donorLabels=[{% for a in donor_activity %}'{{ a.label }}'{% if not loop.last %},{% endif %}{% endfor %}];
+const donorVals=[{% for a in donor_activity %}{{ a.count }}{% if not loop.last %},{% endif %}{% endfor %}];
+const receiverLabels=[{% for a in receiver_activity %}'{{ a.label }}'{% if not loop.last %},{% endif %}{% endfor %}];
+const receiverVals=[{% for a in receiver_activity %}{{ a.count }}{% if not loop.last %},{% endif %}{% endfor %}];
+
+function buildActivityChart(canvasId, labels, vals){
+  const el=document.getElementById(canvasId);
+  if(!el) return;
+  new Chart(el,{type:'line',data:{
+    labels,datasets:[{data:vals,borderColor:'#C41230',backgroundColor:'rgba(196,18,48,0.1)',borderWidth:2,fill:true,tension:0.4,pointBackgroundColor:'#C41230',pointRadius:4}]
+  },options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1},grid:{color:'rgba(128,128,128,0.08)'}},x:{grid:{display:false}}}}});
+}
+
+buildActivityChart('donorActChart', donorLabels, donorVals);
+buildActivityChart('receiverActChart', receiverLabels, receiverVals);
+</script>
+{% endblock %}

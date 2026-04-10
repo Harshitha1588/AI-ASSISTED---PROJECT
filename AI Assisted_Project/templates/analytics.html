@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Analytics — LifeLink{% endblock %}
+{% block content %}
+<h2 class="stitle"><i class="fas fa-chart-pie me-2"></i>Analytics Dashboard</h2>
+<p class="text-muted mb-4">Real-time insights into the LifeLink community</p>
+
+<div class="row g-4">
+  <div class="col-lg-6"><div class="card p-4 h-100">
+    <h5 class="stitle"><i class="fas fa-chart-pie me-2"></i>Donor Blood Group Distribution</h5>
+    <canvas id="bgChart" height="260"></canvas>
+  </div></div>
+
+  <div class="col-lg-6"><div class="card p-4 h-100">
+    <h5 class="stitle"><i class="fas fa-circle-half-stroke me-2"></i>Request Status</h5>
+    <canvas id="statusChart" height="260"></canvas>
+  </div></div>
+
+  <div class="col-lg-8"><div class="card p-4">
+    <h5 class="stitle"><i class="fas fa-chart-bar me-2"></i>Monthly Successful Donations</h5>
+    <canvas id="monthlyChart" height="140"></canvas>
+  </div></div>
+
+  <div class="col-lg-4"><div class="card p-4">
+    <h5 class="stitle"><i class="fas fa-chart-bar me-2"></i>Requests by Urgency</h5>
+    <canvas id="urgencyChart" height="140"></canvas>
+  </div></div>
+
+  <div class="col-12"><div class="card p-4">
+    <h5 class="stitle"><i class="fas fa-map-location-dot me-2"></i>Donors by City</h5>
+    <canvas id="locChart" height="80"></canvas>
+  </div></div>
+
+  <!-- Top Donors Leaderboard -->
+  <div class="col-12"><div class="card">
+    <div class="card-header"><i class="fas fa-trophy me-2"></i>Top Donors Leaderboard</div>
+    <div class="card-body p-0">
+      {% if top_with_badges %}
+      <div class="table-responsive">
+      <table class="table mb-0">
+        <thead><tr><th>#</th><th>Donor</th><th>Blood</th><th>Donations</th><th>Rating</th><th>Badge</th><th>Profile</th></tr></thead>
+        <tbody>
+        {% for d, badge in top_with_badges %}
+        <tr>
+          <td style="font-size:1.3rem">
+            {% if loop.index==1 %}🥇{% elif loop.index==2 %}🥈{% elif loop.index==3 %}🥉
+            {% else %}<span class="text-muted">{{ loop.index }}</span>{% endif %}
+          </td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="av av-sm">{{ d['name'][0].upper() }}</div>
+              <div><strong style="color:var(--text)">{{ d['name'] }}</strong><br><span class="small text-muted"><i class="fas fa-location-dot me-1"></i>{{ d['location'] }}</span></div>
+            </div>
+          </td>
+          <td><span class="bb">{{ d['blood_group'] }}</span></td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div style="width:80px;height:6px;background:var(--ink3);border-radius:3px;overflow:hidden">
+                <div style="height:100%;background:linear-gradient(90deg,var(--red),var(--red-lt));width:{{ [d['donations']*4,100]|min }}%;border-radius:3px"></div>
+              </div>
+              <strong style="color:var(--red-lt)">{{ d['donations'] }}</strong>
+            </div>
+          </td>
+          <td>
+            {% if d['avg_rating'] %}
+            <span class="stars small">{% for i in range(5) %}<i class="fas fa-star {% if i >= d['avg_rating']|int %}text-muted{% endif %}"></i>{% endfor %}</span>
+            <span class="text-muted ms-1 small">{{ d['avg_rating'] }}</span>
+            {% else %}<span class="text-muted small">—</span>{% endif %}
+          </td>
+          <td>
+            {% if badge %}<span class="badge-pill" style="color:{{ badge[2] }};background:{{ badge[2] }}22;font-size:0.72rem">{{ badge[1] }} {{ badge[0] }}</span>
+            {% else %}<span class="small text-muted">—</span>{% endif %}
+          </td>
+          <td>
+            <a href="{{ url_for('donor_profile', did=d['id']) }}" class="btn btn-sm" style="background:var(--surface);color:var(--text);border-radius:7px;font-size:0.78rem">View</a>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+      <div class="text-center py-5 text-muted"><i class="fas fa-chart-bar fa-3x mb-3" style="opacity:0.2"></i><p>No data yet.</p></div>
+      {% endif %}
+    </div>
+  </div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+Chart.defaults.font.family='DM Sans';
+const isDark=document.documentElement.getAttribute('data-theme')==='dark';
+Chart.defaults.color=isDark?'#8B8BA7':'#666680';
+const PALETTE=['#C41230','#1C1C2E','#e83e8c','#6f42c1','#fd7e14','#20c997','#0d6efd','#198754'];
+
+new Chart(document.getElementById('bgChart'),{type:'pie',data:{
+  labels:[{% for b in bg_dist %}'{{ b.blood_group }}'{% if not loop.last %},{% endif %}{% endfor %}],
+  datasets:[{data:[{% for b in bg_dist %}{{ b.c }}{% if not loop.last %},{% endif %}{% endfor %}],backgroundColor:PALETTE,borderWidth:3,borderColor:isDark?'#181828':'#fff'}]
+},options:{plugins:{legend:{position:'right',labels:{padding:16}}},animation:{duration:900}}});
+
+new Chart(document.getElementById('statusChart'),{type:'doughnut',data:{
+  labels:[{% for s in status_dist %}'{{ s.status.title() }}'{% if not loop.last %},{% endif %}{% endfor %}],
+  datasets:[{data:[{% for s in status_dist %}{{ s.c }}{% if not loop.last %},{% endif %}{% endfor %}],
+    backgroundColor:['#2b1f0d','#0d2b1a','#0d1f2b','#2b0d14','#252538'],
+    borderColor:['#f2994a','#6fcf97','#56ccf2','#eb5757','#8B8BA7'],borderWidth:2}]
+},options:{cutout:'65%',plugins:{legend:{position:'bottom'}}}});
+
+const mLabels=[{% for m in monthly %}'{{ m.mo }}'{% if not loop.last %},{% endif %}{% endfor %}];
+const mData=[{% for m in monthly %}{{ m.c }}{% if not loop.last %},{% endif %}{% endfor %}];
+new Chart(document.getElementById('monthlyChart'),{type:'bar',data:{
+  labels:mLabels.length?[...mLabels].reverse():['No data'],
+  datasets:[{label:'Donations',data:mData.length?[...mData].reverse():[0],backgroundColor:'rgba(196,18,48,0.2)',borderColor:'#C41230',borderWidth:2,borderRadius:8,borderSkipped:false}]
+},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1},grid:{color:'rgba(128,128,128,0.1)'}},x:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('urgencyChart'),{type:'bar',data:{
+  labels:[{% for u in urgency_dist %}'{{ u.urgency.title() }}'{% if not loop.last %},{% endif %}{% endfor %}],
+  datasets:[{data:[{% for u in urgency_dist %}{{ u.c }}{% if not loop.last %},{% endif %}{% endfor %}],
+    backgroundColor:['#0d2b1a','#2b1f0d','#2b0d14'],borderColor:['#6fcf97','#f2994a','#eb5757'],borderWidth:2,borderRadius:6}]
+},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1},grid:{color:'rgba(128,128,128,0.1)'}},x:{grid:{display:false}}}}});
+
+new Chart(document.getElementById('locChart'),{type:'bar',data:{
+  labels:[{% for l in loc_data %}'{{ l.location }}'{% if not loop.last %},{% endif %}{% endfor %}],
+  datasets:[{label:'Donors',data:[{% for l in loc_data %}{{ l.c }}{% if not loop.last %},{% endif %}{% endfor %}],
+    backgroundColor:'rgba(212,168,67,0.25)',borderColor:'#D4A843',borderWidth:2,borderRadius:8}]
+},options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:'rgba(128,128,128,0.1)'}},y:{grid:{display:false}}}}});
+</script>
+{% endblock %}

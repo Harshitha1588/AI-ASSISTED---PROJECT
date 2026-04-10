@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Find Donors - LifeLink{% endblock %}
+{% block content %}
+<h2 class="stitle"><i class="fas fa-magnifying-glass me-2"></i>Find Blood Donors</h2>
+
+<div class="card mb-4 p-4">
+  <form method="POST">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label">Matched Blood Group</label>
+        <input type="text" class="form-control fw-semibold" value="{{ effective_bg or user['blood_group'] }}" readonly aria-label="Matched blood group">
+        <div class="small text-muted mt-2">Auto-detected from your account</div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">City / Location</label>
+        <input type="text" name="location" class="form-control" placeholder="Hyderabad, Delhi..." value="{{ sloc }}" id="locInput">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">View</label>
+        <select name="view" class="form-select">
+          <option value="table" {% if view == 'table' %}selected{% endif %}>Table</option>
+          <option value="cards" {% if view == 'cards' %}selected{% endif %}>Cards</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn-red btn w-100 py-2"><i class="fas fa-magnifying-glass me-2"></i>Search</button>
+      </div>
+    </div>
+    {% if effective_bg %}
+    <div class="mt-3 glass p-2 px-3 small">
+      <i class="fas fa-circle-info me-1" style="color:var(--red-lt)"></i>
+      Auto-match active: showing donors with your profile blood group <strong>{{ effective_bg }}</strong>
+    </div>
+    {% endif %}
+  </form>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h5 class="mb-0 text-muted">
+    <i class="fas fa-users me-2" style="color:var(--red-lt)"></i>
+    {{ donors_with_badges|length }} donor(s) {% if effective_bg %}with blood group {{ effective_bg }}{% elif searched %}matching your search{% else %}available{% endif %}
+  </h5>
+  <span class="small text-muted">Matched from your account and sorted by rating &amp; experience</span>
+</div>
+
+{% if donors_with_badges %}
+
+{% if view == 'cards' %}
+<div class="row g-3">
+  {% for d, badge in donors_with_badges %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card donor-card h-100 p-4">
+      <div class="d-flex align-items-start gap-3 mb-3">
+        <div class="av av-md">{{ d['name'][0].upper() }}</div>
+        <div class="flex-grow-1">
+          <a href="{{ url_for('donor_profile', did=d['id']) }}" style="text-decoration:none">
+            <div class="fw-700" style="color:var(--text)">{{ d['name'] }}</div>
+          </a>
+          <div class="small text-muted"><i class="fas fa-location-dot me-1" style="color:var(--red-lt)"></i>{{ d['location'] }}</div>
+        </div>
+        <span class="bb">{{ d['blood_group'] }}</span>
+      </div>
+
+      {% if badge %}
+      <div class="mb-2"><span class="badge-pill" style="color:{{ badge[2] }};background:{{ badge[2] }}22;font-size:0.72rem">{{ badge[1] }} {{ badge[0] }}</span></div>
+      {% endif %}
+
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <span class="pill" style="background:var(--surface)"><span class="avail-dot"></span>Available</span>
+        {% if d['age'] %}<span class="pill" style="background:var(--surface);color:var(--muted)">Age {{ d['age'] }}</span>{% endif %}
+        <span class="pill" style="background:var(--surface);color:var(--muted)"><i class="fas fa-tint me-1" style="color:var(--red-lt)"></i>{{ d['donations'] }}</span>
+        {% if d['weight'] and d['weight'] > 0 %}<span class="pill" style="background:var(--surface);color:var(--muted)">{{ d['weight'] }}kg</span>{% endif %}
+      </div>
+
+      {% if d['avg_rating'] %}
+      <div class="d-flex align-items-center gap-1 mb-3 stars">
+        {% for i in range(5) %}<i class="fas fa-star {% if i >= d['avg_rating']|int %}text-muted{% endif %} small"></i>{% endfor %}
+        <span class="small text-muted ms-1">{{ d['avg_rating'] }}/5</span>
+      </div>
+      {% else %}
+      <div class="small text-muted mb-3"><i class="fas fa-star me-1"></i>No ratings yet</div>
+      {% endif %}
+
+      {% if d['bio'] %}<p class="small text-muted fst-italic mb-3">"{{ d['bio'][:80] }}{% if d['bio']|length > 80 %}...{% endif %}"</p>{% endif %}
+
+      <div class="d-flex gap-2 mt-auto">
+        <a href="{{ url_for('donor_profile', did=d['id']) }}" class="btn btn-sm btn-outline-red flex-grow-1">Profile</a>
+        {% if user_can_request(user) %}
+        <a href="{{ url_for('send_request', donor_id=d['id']) }}" class="btn-red btn btn-sm flex-grow-1">
+          <i class="fas fa-paper-plane me-1"></i>Request
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="card p-0">
+  <div class="table-responsive">
+  <table class="table mb-0">
+    <thead><tr>
+      <th>Donor</th><th>Blood</th><th>Location</th><th>Donations</th><th>Rating</th><th>Badge</th><th>Actions</th>
+    </tr></thead>
+    <tbody>
+    {% for d, badge in donors_with_badges %}
+    <tr>
+      <td>
+        <div class="d-flex align-items-center gap-2">
+          <div class="av av-sm">{{ d['name'][0].upper() }}</div>
+          <div>
+            <a href="{{ url_for('donor_profile', did=d['id']) }}" style="color:var(--text);text-decoration:none;font-weight:600">{{ d['name'] }}</a>
+            {% if d['phone'] %}<br><span class="small text-muted">{{ d['phone'] }}</span>{% endif %}
+          </div>
+        </div>
+      </td>
+      <td><span class="bb">{{ d['blood_group'] }}</span></td>
+      <td class="small text-muted"><i class="fas fa-location-dot me-1" style="color:var(--red-lt)"></i>{{ d['location'] }}</td>
+      <td><span style="font-family:'Cormorant Garamond',serif;font-weight:700;color:var(--red-lt);font-size:1.2rem">{{ d['donations'] }}</span></td>
+      <td>
+        {% if d['avg_rating'] %}
+        <span class="stars small">{% for i in range(5) %}<i class="fas fa-star {% if i >= d['avg_rating']|int %}text-muted{% endif %}"></i>{% endfor %}</span>
+        <span class="small text-muted ms-1">{{ d['avg_rating'] }}</span>
+        {% else %}<span class="small text-muted">-</span>{% endif %}
+      </td>
+      <td>
+        {% if badge %}<span class="badge-pill" style="color:{{ badge[2] }};background:{{ badge[2] }}22;font-size:0.72rem">{{ badge[1] }} {{ badge[0] }}</span>
+        {% else %}<span class="small text-muted">-</span>{% endif %}
+      </td>
+      <td>
+        <div class="d-flex gap-1">
+          <a href="{{ url_for('donor_profile', did=d['id']) }}" class="btn btn-sm" style="background:var(--surface);color:var(--text);border-radius:7px;font-size:0.78rem">View</a>
+          {% if user_can_request(user) %}
+          <a href="{{ url_for('send_request', donor_id=d['id']) }}" class="btn btn-sm" style="background:linear-gradient(135deg,var(--red),var(--red-dk));color:#fff;border-radius:7px;font-size:0.78rem">
+            <i class="fas fa-paper-plane me-1"></i>Request
+          </a>
+          {% endif %}
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endif %}
+
+{% else %}
+<div class="text-center py-5 text-muted card">
+  <i class="fas fa-magnifying-glass fa-4x mb-3" style="opacity:0.2"></i>
+  <h5>No donors found</h5>
+  <p>No active donors match this blood group in the selected location right now. Try another city or send an SOS alert for emergencies.</p>
+  <a href="{{ url_for('sos') }}" class="btn px-4 py-2" style="background:linear-gradient(135deg,#8B0000,#FF0033);color:#fff;font-weight:700;border-radius:10px;display:inline-block">
+    <i class="fas fa-siren-on me-2"></i>Send SOS
+  </a>
+</div>
+{% endif %}
+{% endblock %}

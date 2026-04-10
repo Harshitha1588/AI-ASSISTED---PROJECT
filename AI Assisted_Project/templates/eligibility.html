@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Eligibility Check — LifeLink{% endblock %}
+{% block head %}
+<style>
+.quiz-step{display:none}.quiz-step.active{display:block}
+.opt-btn{background:var(--ink3);border:2px solid var(--border);color:var(--text);border-radius:12px;padding:12px 20px;width:100%;text-align:left;cursor:pointer;transition:all 0.2s;font-size:0.95rem}
+.opt-btn:hover{border-color:var(--red);background:rgba(196,18,48,0.06)}
+.opt-btn.selected-yes{border-color:#6fcf97;background:#0d2b1a;color:#6fcf97}
+.opt-btn.selected-no{border-color:#eb5757;background:#2b0d14;color:#eb5757}
+</style>
+{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-lg-7">
+
+<div class="text-center mb-4">
+  <div style="font-size:3.5rem;filter:drop-shadow(0 0 20px rgba(196,18,48,0.4))">🩺</div>
+  <h2 class="stitle" style="text-align:center !important">Donor Eligibility Check</h2>
+  <p class="text-muted">Answer a few questions to check if you are eligible to donate blood today.</p>
+</div>
+
+{% if days_wait > 0 %}
+<div class="alert alert-warning mb-4">
+  <i class="fas fa-hourglass-half me-2"></i>
+  <strong>90-day wait:</strong> Your last donation was recent. You can donate again in <strong>{{ days_wait }} days</strong>.
+</div>
+{% endif %}
+
+<div class="card p-4">
+  <!-- Progress -->
+  <div class="mb-4">
+    <div class="d-flex justify-content-between small text-muted mb-1">
+      <span>Question <span id="qNum">1</span> of 8</span>
+      <span id="qPct">12%</span>
+    </div>
+    <div class="progress"><div class="progress-bar" id="qBar" style="width:12%"></div></div>
+  </div>
+
+  {% for q in [
+    ('Are you feeling healthy and well today?', 'yes'),
+    ('Are you between 18 and 65 years of age?', 'yes'),
+    ('Do you weigh at least 45 kg (99 lbs)?', 'yes'),
+    ('Have you eaten a meal in the last 4 hours?', 'yes'),
+    ('Are you free from any cold, flu, or infection right now?', 'yes'),
+    ('Have you NOT donated blood in the last 90 days?', 'yes'),
+    ('Are you free from any chronic illness (HIV, Hepatitis, active TB)?', 'yes'),
+    ('Have you NOT gotten a tattoo or piercing in the last 6 months?', 'yes'),
+  ] %}
+  <div class="quiz-step {% if loop.index == 1 %}active{% endif %}" id="step{{ loop.index }}">
+    <h5 style="font-family:'Cormorant Garamond',serif;font-weight:700;color:var(--text);font-size:1.25rem;margin-bottom:1.5rem">
+      {{ loop.index }}. {{ q[0] }}
+    </h5>
+    <div class="d-flex gap-3">
+      <button class="opt-btn" onclick="answer({{ loop.index }}, 'yes', '{{ q[1] }}')">
+        <i class="fas fa-check me-2" style="color:#6fcf97"></i>Yes
+      </button>
+      <button class="opt-btn" onclick="answer({{ loop.index }}, 'no', '{{ q[1] }}')">
+        <i class="fas fa-times me-2" style="color:#eb5757"></i>No
+      </button>
+    </div>
+  </div>
+  {% endfor %}
+
+  <!-- Result -->
+  <div class="quiz-step" id="result">
+    <div class="text-center py-3" id="resultContent"></div>
+  </div>
+</div>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const total=8;let current=1,fails=0;
+function answer(step,ans,correct){
+  document.querySelectorAll(`#step${step} .opt-btn`).forEach(b=>{
+    b.classList.remove('selected-yes','selected-no');
+    if(b.textContent.trim().startsWith('Yes')&&ans==='yes') b.classList.add('selected-yes');
+    if(b.textContent.trim().startsWith('No')&&ans==='no') b.classList.add('selected-no');
+  });
+  if(ans!==correct) fails++;
+  setTimeout(()=>{
+    document.getElementById(`step${step}`).classList.remove('active');
+    current++;
+    const pct=Math.round((current/total)*100);
+    document.getElementById('qNum').textContent=Math.min(current,total);
+    document.getElementById('qPct').textContent=pct+'%';
+    document.getElementById('qBar').style.width=pct+'%';
+    if(current>total){
+      document.getElementById('result').classList.add('active');
+      const el=document.getElementById('resultContent');
+      if(fails===0){
+        el.innerHTML=`<div style="font-size:4rem;margin-bottom:1rem">✅</div>
+          <h3 style="font-family:'Cormorant Garamond',serif;color:var(--text);font-weight:700">You are Eligible!</h3>
+          <p class="text-muted">Based on your answers, you appear eligible to donate blood. Thank you for your commitment to saving lives!</p>
+          <a href="/search" class="btn-red btn px-5 py-2 mt-2">Find a Donation Camp</a>`;
+      } else {
+        el.innerHTML=`<div style="font-size:4rem;margin-bottom:1rem">⚠️</div>
+          <h3 style="font-family:'Cormorant Garamond',serif;color:var(--text);font-weight:700">${fails} Concern${fails>1?'s':''} Found</h3>
+          <p class="text-muted">Some of your answers suggest you may not be eligible to donate right now. Please consult a healthcare professional before donating.</p>
+          <a href="/dashboard" class="btn btn-outline-red px-5 py-2 mt-2">Back to Dashboard</a>`;
+      }
+    } else {
+      document.getElementById(`step${current}`).classList.add('active');
+    }
+  },400);
+}
+</script>
+{% endblock %}

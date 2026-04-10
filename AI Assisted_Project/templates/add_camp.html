@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Add Blood Camp — LifeLink{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-lg-7">
+<div class="card p-4 p-md-5">
+  <h2 class="stitle"><i class="fas fa-tent me-2"></i>Create Blood Donation Camp</h2>
+  <form method="POST">
+    <div class="row g-3">
+      <div class="col-12"><label class="form-label">Camp Title *</label>
+        <input type="text" name="title" class="form-control" placeholder="e.g. World Blood Donor Day Drive" required></div>
+      <div class="col-md-6"><label class="form-label">Organizer / Institution *</label>
+        <input type="text" name="organizer" class="form-control" placeholder="Red Cross, Hospital, College..." required></div>
+      <div class="col-md-6"><label class="form-label">City / Location *</label>
+        <input type="text" name="location" class="form-control" placeholder="Hyderabad" required></div>
+      <div class="col-12"><label class="form-label">Full Address</label>
+        <input type="text" name="address" class="form-control" placeholder="Building, Street, Area..."></div>
+      <div class="col-md-6"><label class="form-label">Date *</label>
+        <input type="date" name="date" class="form-control" required min="{{ now }}"></div>
+      <div class="col-md-6"><label class="form-label">Time</label>
+        <input type="text" name="time" class="form-control" placeholder="9:00 AM - 4:00 PM" value="9:00 AM - 4:00 PM"></div>
+      <div class="col-md-6"><label class="form-label">Total Slots</label>
+        <input type="number" name="slots_total" class="form-control" value="50" min="1" max="1000"></div>
+      <div class="col-md-6"><label class="form-label">Blood Groups Needed</label>
+        <input type="text" name="blood_groups" class="form-control" placeholder="All  or  O-,AB-,B+" value="All"></div>
+      <div class="col-12"><label class="form-label">Description</label>
+        <textarea name="description" class="form-control" rows="3" placeholder="Details about the camp, benefits, requirements..."></textarea></div>
+    </div>
+    <div class="d-grid gap-2 mt-4">
+      <button type="submit" class="btn-red btn py-2"><i class="fas fa-plus me-2"></i>Create Camp</button>
+      <a href="{{ url_for('camps') }}" class="btn btn-outline-red py-2">Cancel</a>
+    </div>
+  </form>
+</div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Rate Donor — LifeLink{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-md-6">
+
+<div class="text-center mb-4">
+  <div style="font-size:4rem;filter:drop-shadow(0 0 20px gold)">⭐</div>
+  <h2 class="stitle" style="text-align:center !important">Rate Your Donor</h2>
+  <p class="text-muted">Your feedback builds trust in the community</p>
+</div>
+
+<!-- Donor chip -->
+<div class="card mb-4 p-4 text-center"
+     style="background:linear-gradient(135deg,rgba(196,18,48,0.1),var(--card-bg));border-color:rgba(196,18,48,0.25)">
+  <div class="av av-lg mx-auto mb-2">{{ donor['name'][0].upper() }}</div>
+  <h5 style="font-family:'Cormorant Garamond',serif;font-weight:700;color:#fff">{{ donor['name'] }}</h5>
+  <span class="bb">{{ donor['blood_group'] }}</span>
+</div>
+
+<div class="card p-4">
+  <form method="POST">
+    <div class="mb-4 text-center">
+      <label class="form-label d-block mb-3 fs-6">Your rating *</label>
+      <div class="d-flex justify-content-center gap-3" id="star-row">
+        {% for i in range(1,6) %}
+        <div>
+          <input type="radio" name="stars" id="s{{ i }}" value="{{ i }}" class="d-none" required>
+          <label for="s{{ i }}" class="star-lbl" style="font-size:2.8rem;cursor:pointer;filter:grayscale(1);transition:all 0.15s">⭐</label>
+        </div>
+        {% endfor %}
+      </div>
+      <div id="star-text" class="small text-muted mt-2">Click to rate</div>
+    </div>
+
+    <div class="mb-4">
+      <label class="form-label">Written Feedback (optional)</label>
+      <textarea name="feedback" class="form-control" rows="4"
+        placeholder="Share your experience with this donor…"></textarea>
+    </div>
+
+    <div class="d-grid gap-2">
+      <button type="submit" class="btn-red btn py-2">
+        <i class="fas fa-star me-2"></i>Submit Rating
+      </button>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-outline-red py-2">Skip for now</a>
+    </div>
+  </form>
+</div>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const labels = ['','Poor','Fair','Good','Very Good','Excellent!'];
+document.querySelectorAll('input[name="stars"]').forEach(input=>{
+  input.addEventListener('change',function(){
+    const v = parseInt(this.value);
+    document.getElementById('star-text').textContent = `${labels[v]} — ${v}/5`;
+    document.querySelectorAll('.star-lbl').forEach((l,i)=>{
+      l.style.filter = i < v ? 'grayscale(0) drop-shadow(0 0 6px gold)' : 'grayscale(1)';
+      l.style.transform = i < v ? 'scale(1.12)' : 'scale(1)';
+    });
+  });
+});
+</script>
+{% endblock %}

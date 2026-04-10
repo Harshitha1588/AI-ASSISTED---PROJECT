@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel — LifeLink{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4">
+  <div class="av av-lg" style="background:linear-gradient(135deg,#D4A843,#B8860B)"><i class="fas fa-shield-halved"></i></div>
+  <div>
+    <h2 class="mb-0" style="font-family:'Cormorant Garamond',serif;font-weight:700;color:var(--text)">Admin Control Panel</h2>
+    <div class="small text-muted">Manage users, monitor requests, oversee platform activity</div>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  {% for icon, label, val, color in [
+    ('fa-users','Total Users', stats.total_users,'--red'),
+    ('fa-tint','Active Donors', stats.active_donors,'--gold'),
+    ('fa-clipboard-list','Total Requests', stats.total_reqs,'--red'),
+    ('fa-check-circle','Completed', stats.completed,'--red'),
+    ('fa-tent','Camps Created', stats.total_camps,'--gold'),
+    ('fa-siren-on','SOS Alerts', stats.total_sos,'--red'),
+    ('fa-hospital','Hospital Requests', stats.hospital_reqs,'--gold'),
+  ] %}
+  <div class="col-6 col-md-2">
+    <div class="stat-card text-center">
+      <div style="color:var({{ color }});font-size:1.2rem;margin-bottom:4px"><i class="fas {{ icon }}"></i></div>
+      <div class="stat-num" style="font-size:2rem">{{ val }}</div>
+      <div class="small text-muted">{{ label }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Tabs -->
+<ul class="nav nav-tabs mb-4" id="adminTab" style="border-color:var(--border)">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabUsers" style="color:var(--text2);background:transparent;border-color:var(--border)"><i class="fas fa-users me-1"></i>Users ({{ users|length }})</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabReqs" style="color:var(--text2);background:transparent;border-color:var(--border)"><i class="fas fa-list me-1"></i>Requests ({{ all_reqs|length }})</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabHospitals" style="color:var(--text2);background:transparent;border-color:var(--border)"><i class="fas fa-hospital me-1"></i>Hospital Requests ({{ hospital_reqs|length }})</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabSos" style="color:var(--text2);background:transparent;border-color:var(--border)"><i class="fas fa-siren-on me-1"></i>SOS Alerts</button></li>
+</ul>
+
+<div class="tab-content">
+  <!-- Users Tab -->
+  <div class="tab-pane fade show active" id="tabUsers">
+    <div class="card p-0">
+      <div class="table-responsive">
+      <table class="table mb-0">
+        <thead><tr><th>User</th><th>Role</th><th>Blood</th><th>Location</th><th>Joined</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+        {% for u in users %}
+        <tr style="{% if not u['is_active'] %}opacity:0.5{% endif %}">
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="av av-sm">{{ u['name'][0].upper() }}</div>
+              <div><strong style="color:var(--text)">{{ u['name'] }}</strong><br><span class="small text-muted">{{ u['email'] }}</span></div>
+            </div>
+          </td>
+          <td>
+            <div class="d-flex flex-wrap gap-1">
+              {% for label in user_role_labels(u) %}
+              <span class="pill {% if label == 'Donor' %}status-accepted{% else %}status-completed{% endif %}">{{ label }}</span>
+              {% endfor %}
+            </div>
+          </td>
+          <td><span class="bb">{{ u['blood_group'] }}</span></td>
+          <td class="small text-muted">{{ u['location'] }}</td>
+          <td class="small text-muted">{{ u['created_at'][:10] }}</td>
+          <td>
+            <span class="pill {% if u['is_active'] %}status-accepted{% else %}status-rejected{% endif %}">
+              {% if u['is_active'] %}Active{% else %}Deactivated{% endif %}
+            </span>
+          </td>
+          <td>
+            <div class="d-flex gap-1">
+              <a href="{{ url_for('admin_toggle_user', uid=u['id']) }}"
+                 class="btn btn-sm" style="background:{% if u['is_active'] %}#2b1f0d;color:#f2994a{% else %}#0d2b1a;color:#6fcf97{% endif %};border-radius:7px;font-size:0.75rem">
+                {% if u['is_active'] %}Deactivate{% else %}Activate{% endif %}
+              </a>
+              <a href="{{ url_for('admin_delete_user', uid=u['id']) }}"
+                 class="btn btn-sm" style="background:#2b0d14;color:#eb5757;border-radius:7px;font-size:0.75rem"
+                 onclick="return confirm('Permanently delete {{ u['name'] }}? This cannot be undone.')">
+                Delete
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Requests Tab -->
+  <div class="tab-pane fade" id="tabReqs">
+    <div class="card p-0">
+      <div class="table-responsive">
+      <table class="table mb-0">
+        <thead><tr><th>#</th><th>Receiver</th><th>Donor</th><th>Blood</th><th>Urgency</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody>
+        {% for r in all_reqs %}
+        <tr>
+          <td class="mono small text-muted">{{ r['id'] }}</td>
+          <td><strong style="color:var(--text)">{{ r['rname'] }}</strong></td>
+          <td class="text-muted">{{ r['dname'] }}</td>
+          <td><span class="bb">{{ r['blood_group'] }}</span></td>
+          <td><span class="pill u-{{ r['urgency'] }}">{{ r['urgency'].title() }}</span></td>
+          <td><span class="pill status-{{ r['status'] }}">{{ r['status'].title() }}</span></td>
+          <td class="small text-muted">{{ r['created_at'][:10] }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-pane fade" id="tabHospitals">
+    <div class="card p-0">
+      {% if hospital_reqs %}
+      <div class="table-responsive">
+      <table class="table mb-0">
+        <thead><tr><th>Hospital</th><th>Blood</th><th>Units</th><th>Location</th><th>Contact</th><th>Status</th><th>Responder</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody>
+        {% for r in hospital_reqs %}
+        <tr>
+          <td><strong style="color:var(--text)">{{ r['hospital_name'] }}</strong></td>
+          <td><span class="bb">{{ r['blood_group'] }}</span></td>
+          <td>{{ r['units_required'] }}</td>
+          <td class="small text-muted">{{ r['location'] }}</td>
+          <td class="small text-muted">{{ r['contact_number'] }}</td>
+          <td><span class="pill {% if r['status'] == 'pending' %}status-pending{% elif r['status'] == 'accepted' %}status-accepted{% else %}status-completed{% endif %}">{{ r['status'].title() }}</span></td>
+          <td class="small text-muted">
+            {% if r['responder_name'] %}
+            <strong style="color:var(--text)">{{ r['responder_name'] }}</strong>
+            {% if r['responder_contact'] %}<br>{{ r['responder_contact'] }}{% endif %}
+            {% else %}
+            —
+            {% endif %}
+          </td>
+          <td class="small text-muted">{{ r['request_date'][:16] }}</td>
+          <td>
+            <div class="d-flex gap-1 flex-wrap">
+              {% if r['status'] != 'accepted' %}
+              <form method="POST" action="{{ url_for('admin_hospital_request_status', rid=r['id'], status='accepted') }}" class="m-0">
+                <button type="submit" class="btn btn-sm" style="background:#0d1f2b;color:#56ccf2;border-radius:7px;font-size:0.75rem">Mark Accepted</button>
+              </form>
+              {% endif %}
+              {% if r['status'] != 'fulfilled' %}
+              <form method="POST" action="{{ url_for('admin_hospital_request_status', rid=r['id'], status='fulfilled') }}" class="m-0">
+                <button type="submit" class="btn btn-sm" style="background:#0d2b1a;color:#6fcf97;border-radius:7px;font-size:0.75rem">Mark Fulfilled</button>
+              </form>
+              {% endif %}
+              {% if r['status'] != 'pending' %}
+              <form method="POST" action="{{ url_for('admin_hospital_request_status', rid=r['id'], status='pending') }}" class="m-0">
+                <button type="submit" class="btn btn-sm" style="background:#2b1f0d;color:#f2994a;border-radius:7px;font-size:0.75rem">Reopen</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+      <div class="text-center py-5 text-muted"><i class="fas fa-hospital fa-3x mb-3" style="opacity:0.2"></i><p>No hospital blood requests yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- SOS Tab -->
+  <div class="tab-pane fade" id="tabSos">
+    <div class="card p-0">
+      {% if sos_list %}
+      <div class="table-responsive">
+      <table class="table mb-0">
+        <thead><tr><th>Sender</th><th>Blood Group</th><th>Location</th><th>Message</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody>
+        {% for s in sos_list %}
+        <tr>
+          <td>
+            <strong style="color:var(--text)">{{ s['sname'] }}</strong>
+            {% if s['sphone'] %}<br><span class="small text-muted">{{ s['sphone'] }}</span>{% endif %}
+          </td>
+          <td><span class="bb">{{ s['blood_group'] }}</span></td>
+          <td class="small text-muted"><i class="fas fa-location-dot me-1" style="color:var(--red-lt)"></i>{{ s['location'] }}</td>
+          <td class="small text-muted">{{ s['message'][:80] if s['message'] else '—' }}</td>
+          <td>
+            {% if s['is_resolved'] %}
+            <span class="pill status-completed">Resolved</span>
+            {% else %}
+            <span class="pill u-emergency">Active</span>
+            {% endif %}
+          </td>
+          <td class="small text-muted">{{ s['created_at'][:16] }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+      <div class="text-center py-5 text-muted"><i class="fas fa-siren-on fa-3x mb-3" style="opacity:0.2"></i><p>No SOS alerts yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

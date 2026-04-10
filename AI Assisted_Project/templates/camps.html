@@ -1,0 +1,465 @@
+{% extends "base.html" %}
+{% block title %}Blood Camps - LifeLink{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+  <div>
+    <h2 class="stitle"><i class="fas fa-tent me-2" style="color:var(--red-lt)"></i>Blood Donation Camps</h2>
+    <p class="text-muted mb-0">Find and register for upcoming blood drives near you</p>
+  </div>
+  {% if is_admin(user) or user_can_donate(user) %}
+  <a href="{{ url_for('add_camp') }}" class="btn-red btn px-4">
+    <i class="fas fa-plus me-2"></i>Add New Camp
+  </a>
+  {% endif %}
+</div>
+
+<h5 class="mb-3" style="color:var(--text);font-family:'Cormorant Garamond',serif">
+  <i class="fas fa-calendar-check me-2" style="color:var(--red-lt)"></i>Upcoming Camps ({{ upcoming|length }})
+</h5>
+
+{% if upcoming %}
+<div class="row g-4 mb-5">
+  {% for camp in upcoming %}
+  {% set pct = (camp['slots_booked'] / camp['slots_total'] * 100)|int if camp['slots_total'] > 0 else 0 %}
+  {% set slots_left = camp['slots_total'] - camp['slots_booked'] %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card camp-card h-100 p-4" id="camp-card-{{ camp['id'] }}" data-camp-id="{{ camp['id'] }}">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div class="flex-grow-1">
+          <h5 class="mb-1" style="font-family:'Cormorant Garamond',serif;font-weight:700;color:var(--text)">{{ camp['title'] }}</h5>
+          <div class="small text-muted">by {{ camp['organizer'] }}</div>
+        </div>
+        {% if camp['id'] in my_regs %}
+        <span class="pill status-accepted" id="camp-status-{{ camp['id'] }}">Registered</span>
+        {% elif slots_left <= 0 %}
+        <span class="pill status-rejected" id="camp-status-{{ camp['id'] }}">Full</span>
+        {% else %}
+        <span class="pill" id="camp-status-{{ camp['id'] }}" style="background:var(--surface);color:var(--muted)">{{ slots_left }} slots</span>
+        {% endif %}
+      </div>
+
+      <div class="mb-3">
+        <div class="d-flex gap-3 flex-wrap mb-2">
+          <span class="small"><i class="fas fa-calendar me-1" style="color:var(--red-lt)"></i>{{ camp['date'] }}</span>
+          <span class="small"><i class="fas fa-clock me-1" style="color:var(--gold)"></i>{{ camp['time'] }}</span>
+        </div>
+        <div class="small mb-1"><i class="fas fa-location-dot me-1" style="color:var(--red-lt)"></i>{{ camp['location'] }}</div>
+        {% if camp['address'] %}
+        <div class="small text-muted"><i class="fas fa-map me-1"></i>{{ camp['address'] }}</div>
+        {% endif %}
+      </div>
+
+      {% if camp['description'] %}
+      <p class="small text-muted mb-3">{{ camp['description'][:120] }}{% if camp['description']|length > 120 %}...{% endif %}</p>
+      {% endif %}
+
+      {% if camp['blood_groups'] and camp['blood_groups'] != 'All' %}
+      <div class="mb-3">
+        <span class="small text-muted me-2">Needed:</span>
+        {% for bg in camp['blood_groups'].split(',') %}
+        <span class="bb" style="font-size:0.72rem;padding:2px 8px;margin:2px">{{ bg.strip() }}</span>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="mb-3">
+        <span class="small text-muted">Blood groups: </span>
+        <span class="small" style="color:var(--text)">All welcome</span>
+      </div>
+      {% endif %}
+
+      <div class="mb-3">
+        <div class="d-flex justify-content-between small mb-1">
+          <span class="text-muted">Slots filled</span>
+          <span id="camp-slots-{{ camp['id'] }}" style="color:{% if pct >= 80 %}#eb5757{% elif pct >= 50 %}#f2994a{% else %}#6fcf97{% endif %}">{{ camp['slots_booked'] }}/{{ camp['slots_total'] }}</span>
+        </div>
+        <div class="progress">
+          <div class="progress-bar" id="camp-progress-{{ camp['id'] }}" style="width:{{ pct }}%;background:{% if pct >= 80 %}var(--red){% elif pct >= 50 %}#f2994a{% else %}#6fcf97{% endif %}"></div>
+        </div>
+      </div>
+
+      <div id="camp-action-{{ camp['id'] }}" class="mt-auto">
+        {% if camp['id'] in my_regs %}
+        <button class="btn btn-sm w-100" style="background:#0d2b1a;color:#6fcf97;border:1px solid rgba(111,207,151,0.28);border-radius:10px" disabled>
+          <i class="fas fa-check me-1"></i>Registered
+        </button>
+        {% elif slots_left > 0 and not is_admin(user) %}
+        <button class="btn-red btn btn-sm w-100" onclick='openRegModal({{ camp["id"] }}, {{ camp["title"]|tojson }}, {{ camp["date"]|tojson }}, {{ camp["location"]|tojson }})'>
+          <i class="fas fa-check me-1"></i>Register Now
+        </button>
+        {% elif slots_left > 0 %}
+        <button class="btn btn-sm w-100 disabled" style="background:var(--ink3);color:var(--muted);border-radius:8px">Admin Account</button>
+        {% else %}
+        <button class="btn btn-sm w-100 disabled" style="background:var(--ink3);color:var(--muted);border-radius:8px">Camp Full</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5 text-muted card mb-5">
+  <i class="fas fa-tent fa-4x mb-3" style="opacity:0.2"></i>
+  <p>No upcoming camps scheduled.</p>
+  {% if is_admin(user) or user_can_donate(user) %}
+  <a href="{{ url_for('add_camp') }}" class="btn-red btn px-4">Create the First Camp</a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if past %}
+<h5 class="mb-3" style="color:var(--muted);font-family:'Cormorant Garamond',serif">
+  <i class="fas fa-history me-2"></i>Past Camps
+</h5>
+<div class="card p-0">
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead>
+        <tr><th>Camp</th><th>Organizer</th><th>Location</th><th>Date</th><th>Attendance</th></tr>
+      </thead>
+      <tbody>
+        {% for camp in past %}
+        <tr>
+          <td><strong style="color:var(--text)">{{ camp['title'] }}</strong></td>
+          <td class="text-muted small">{{ camp['organizer'] }}</td>
+          <td class="small"><i class="fas fa-location-dot me-1" style="color:var(--red-lt)"></i>{{ camp['location'] }}</td>
+          <td class="small text-muted">{{ camp['date'] }}</td>
+          <td><span class="small">{{ camp['slots_booked'] }}/{{ camp['slots_total'] }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div id="regModal" style="display:none;position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,0.72);backdrop-filter:blur(6px);overflow-y:auto;">
+  <div style="min-height:100%;padding:1.5rem 1rem;display:flex;align-items:flex-start;justify-content:center;">
+    <div class="card" style="width:100%;max-width:520px;margin:0 auto;border-radius:18px;overflow:hidden;animation:fade-up 0.25s ease both;">
+      <div style="background:linear-gradient(135deg,var(--red-dk),var(--red));padding:1.25rem 1.5rem;display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <h5 style="margin:0;font-family:'Cormorant Garamond',serif;color:#fff;font-weight:700;font-size:1.25rem">
+            <i class="fas fa-calendar-check me-2"></i>Confirm Camp Registration
+          </h5>
+          <div id="regModalSubtitle" style="font-size:0.82rem;color:rgba(255,255,255,0.8);margin-top:4px;display:flex;gap:12px;flex-wrap:wrap"></div>
+        </div>
+        <button onclick="closeRegModal()" style="background:rgba(255,255,255,0.2);border:none;color:#fff;width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div style="padding:1.5rem">
+        <div class="mb-4" style="background:var(--surface);border-radius:10px;padding:11px 14px;border-left:3px solid var(--red-lt);display:flex;align-items:flex-start;gap:10px">
+          <i class="fas fa-info-circle mt-1" style="color:var(--red-lt);flex-shrink:0"></i>
+          <p class="text-muted small mb-0">Fill in your details to confirm your spot at this blood donation camp. Fields marked <span style="color:var(--red)">*</span> are required.</p>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-12 col-sm-7">
+            <label class="form-label" style="font-weight:600"><i class="fas fa-user me-1" style="color:var(--red-lt)"></i>Full Name <span style="color:var(--red)">*</span></label>
+            <input type="text" id="reg_name" class="form-control" placeholder="Enter your full name">
+            <div id="reg_name_err" class="small mt-1" style="color:#eb5757;display:none">Please enter your name.</div>
+          </div>
+          <div class="col-12 col-sm-5">
+            <label class="form-label" style="font-weight:600"><i class="fas fa-phone me-1" style="color:var(--red-lt)"></i>Phone <span style="color:var(--red)">*</span></label>
+            <input type="tel" id="reg_phone" class="form-control" placeholder="+91 9XXXXXXXXX">
+            <div id="reg_phone_err" class="small mt-1" style="color:#eb5757;display:none">Valid phone required.</div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-4">
+            <label class="form-label" style="font-weight:600"><i class="fas fa-tint me-1" style="color:var(--red-lt)"></i>Blood Group <span style="color:var(--red)">*</span></label>
+            <select id="reg_blood" class="form-select">
+              <option value="">Select</option>
+              <option>A+</option><option>A-</option>
+              <option>B+</option><option>B-</option>
+              <option>O+</option><option>O-</option>
+              <option>AB+</option><option>AB-</option>
+            </select>
+            <div id="reg_blood_err" class="small mt-1" style="color:#eb5757;display:none">Required.</div>
+          </div>
+          <div class="col-4">
+            <label class="form-label" style="font-weight:600"><i class="fas fa-birthday-cake me-1" style="color:var(--gold)"></i>Age <span style="color:var(--red)">*</span></label>
+            <input type="number" id="reg_age" class="form-control" placeholder="18-65" min="18" max="65">
+            <div id="reg_age_err" class="small mt-1" style="color:#eb5757;display:none">Age 18-65 required.</div>
+          </div>
+          <div class="col-4">
+            <label class="form-label" style="font-weight:600"><i class="fas fa-venus-mars me-1" style="color:var(--gold)"></i>Gender <span style="color:var(--red)">*</span></label>
+            <select id="reg_gender" class="form-select">
+              <option value="">Select</option>
+              <option>Male</option><option>Female</option><option>Other</option>
+            </select>
+            <div id="reg_gender_err" class="small mt-1" style="color:#eb5757;display:none">Required.</div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-12 col-sm-7">
+            <label class="form-label" style="font-weight:600"><i class="fas fa-envelope me-1" style="color:var(--gold)"></i>Email <span class="text-muted fw-normal">(optional)</span></label>
+            <input type="email" id="reg_email" class="form-control" placeholder="you@example.com">
+          </div>
+          <div class="col-12 col-sm-5">
+            <label class="form-label" style="font-weight:600"><i class="fas fa-weight-scale me-1" style="color:var(--gold)"></i>Weight (kg) <span style="color:var(--red)">*</span></label>
+            <input type="number" id="reg_weight" class="form-control" placeholder="e.g. 65" min="45" max="150">
+            <div id="reg_weight_err" class="small mt-1" style="color:#eb5757;display:none">Weight must be at least 45 kg.</div>
+          </div>
+        </div>
+
+        <div class="mb-4" style="background:var(--surface);border-radius:10px;padding:12px 14px">
+          <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer">
+            <input type="checkbox" id="reg_consent" style="margin-top:3px;accent-color:var(--red);width:16px;height:16px;flex-shrink:0">
+            <span class="small text-muted">I confirm I am in good health, have not donated blood in the last 3 months, and consent to a health screening at the camp.</span>
+          </label>
+          <div id="reg_consent_err" class="small mt-1" style="color:#eb5757;display:none">Please confirm your consent to proceed.</div>
+        </div>
+
+        <div id="reg_form_error" class="small mb-3" style="display:none;color:#eb5757"></div>
+
+        <div class="d-flex gap-3">
+          <button onclick="closeRegModal()" class="btn btn-outline-red flex-fill">Cancel</button>
+          <button onclick="submitRegistration()" id="reg_submit_btn" class="btn-red btn flex-fill fw-600">
+            <i class="fas fa-check me-1"></i>Confirm Registration
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="successPopup" style="display:none;position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);align-items:center;justify-content:center;overflow-y:auto;padding:1rem">
+  <div style="background:var(--card-bg);border:1px solid rgba(111,207,151,0.3);border-radius:20px;padding:2.5rem 2rem;text-align:center;max-width:380px;width:90%;box-shadow:0 0 60px rgba(111,207,151,0.15);animation:fade-up 0.3s ease both">
+    <div style="width:80px;height:80px;background:linear-gradient(135deg,#0d2b1a,#1a4a2e);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;border:2px solid rgba(111,207,151,0.4)">
+      <i class="fas fa-check" style="font-size:2rem;color:#6fcf97"></i>
+    </div>
+    <h4 style="font-family:'Cormorant Garamond',serif;font-weight:700;color:var(--text);margin-bottom:0.5rem">You're Registered!</h4>
+    <p id="successCampName" style="color:var(--red-lt);font-weight:600;font-size:0.95rem;margin-bottom:0.75rem"></p>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1.75rem">
+      Your spot has been confirmed. We'll see you at the camp - thank you for saving lives!
+    </p>
+    <div style="background:var(--surface);border-radius:12px;padding:12px;margin-bottom:1.5rem;text-align:left;font-size:0.82rem;color:var(--text2)">
+      <div id="successDetails"></div>
+    </div>
+    <button onclick="closeSuccess()" class="btn-red btn px-5">Done</button>
+  </div>
+</div>
+
+<script>
+  let _regCampId = null;
+
+  const _userData = {
+    name: "{{ user['name'] if user else '' }}",
+    phone: "{{ user['phone'] if user else '' }}",
+    blood: "{{ user['blood_group'] if user else '' }}",
+    age: "{{ user['age'] if user and user['age'] else '' }}",
+    email: "{{ user['email'] if user else '' }}",
+    weight: "{{ user['weight'] if user and user['weight'] else '' }}",
+  };
+
+  function setSubmitState(isLoading) {
+    const submitBtn = document.getElementById('reg_submit_btn');
+    if (!submitBtn) return;
+    submitBtn.disabled = isLoading;
+    submitBtn.innerHTML = isLoading
+      ? '<i class="fas fa-spinner fa-spin me-1"></i>Registering...'
+      : '<i class="fas fa-check me-1"></i>Confirm Registration';
+  }
+
+  function showFormError(message) {
+    const errorEl = document.getElementById('reg_form_error');
+    if (!errorEl) return;
+    errorEl.textContent = message || '';
+    errorEl.style.display = message ? 'block' : 'none';
+  }
+
+  function getCapacityStyles(booked, total) {
+    const pct = total > 0 ? Math.min(100, Math.round((booked / total) * 100)) : 0;
+    if (pct >= 80) {
+      return { pct, textColor: '#eb5757', barColor: 'var(--red)' };
+    }
+    if (pct >= 50) {
+      return { pct, textColor: '#f2994a', barColor: '#f2994a' };
+    }
+    return { pct, textColor: '#6fcf97', barColor: '#6fcf97' };
+  }
+
+  function updateCampCard(campId, booked, total) {
+    const styles = getCapacityStyles(booked, total);
+    const slotsLeft = Math.max(0, total - booked);
+    const statusEl = document.getElementById(`camp-status-${campId}`);
+    const slotsEl = document.getElementById(`camp-slots-${campId}`);
+    const progressEl = document.getElementById(`camp-progress-${campId}`);
+    const actionEl = document.getElementById(`camp-action-${campId}`);
+
+    if (statusEl) {
+      statusEl.className = 'pill status-accepted';
+      statusEl.removeAttribute('style');
+      statusEl.textContent = 'Registered';
+    }
+
+    if (slotsEl) {
+      slotsEl.style.color = styles.textColor;
+      slotsEl.textContent = `${booked}/${total}`;
+    }
+
+    if (progressEl) {
+      progressEl.style.width = `${styles.pct}%`;
+      progressEl.style.background = styles.barColor;
+    }
+
+    if (actionEl) {
+      actionEl.innerHTML = `
+        <button class="btn btn-sm w-100" style="background:#0d2b1a;color:#6fcf97;border:1px solid rgba(111,207,151,0.28);border-radius:10px" disabled>
+          <i class="fas fa-check me-1"></i>Registered
+        </button>`;
+    }
+
+    const card = document.getElementById(`camp-card-${campId}`);
+    if (card) {
+      card.dataset.registered = 'true';
+      card.dataset.slotsLeft = String(slotsLeft);
+    }
+  }
+
+  function openRegModal(campId, campTitle, campDate, campLocation) {
+    _regCampId = campId;
+    const modal = document.getElementById('regModal');
+    closeSuccess();
+    document.getElementById('regModalSubtitle').innerHTML =
+      '<span><i class="fas fa-calendar me-1"></i>' + campDate + '</span>' +
+      '<span><i class="fas fa-location-dot me-1"></i>' + campLocation + '</span>';
+
+    modal._campTitle = campTitle;
+    modal._campDate = campDate;
+    modal._campLoc = campLocation;
+
+    document.getElementById('reg_name').value = _userData.name;
+    document.getElementById('reg_phone').value = _userData.phone;
+    document.getElementById('reg_email').value = _userData.email;
+    document.getElementById('reg_age').value = _userData.age;
+    document.getElementById('reg_weight').value = _userData.weight;
+    document.getElementById('reg_blood').value = _userData.blood || '';
+    document.getElementById('reg_gender').value = '';
+    document.getElementById('reg_consent').checked = false;
+
+    showFormError('');
+    setSubmitState(false);
+
+    ['reg_name_err', 'reg_phone_err', 'reg_blood_err', 'reg_age_err', 'reg_gender_err', 'reg_weight_err', 'reg_consent_err'].forEach((id) => {
+      document.getElementById(id).style.display = 'none';
+    });
+
+    modal.style.display = 'block';
+    modal.scrollTop = 0;
+  }
+
+  function closeRegModal() {
+    document.getElementById('regModal').style.display = 'none';
+  }
+
+  async function submitRegistration() {
+    const name = document.getElementById('reg_name').value.trim();
+    const phone = document.getElementById('reg_phone').value.trim();
+    const blood = document.getElementById('reg_blood').value;
+    const age = parseInt(document.getElementById('reg_age').value, 10);
+    const gender = document.getElementById('reg_gender').value;
+    const email = document.getElementById('reg_email').value.trim();
+    const weight = document.getElementById('reg_weight').value.trim();
+    const weightValue = parseInt(weight, 10);
+    const consent = document.getElementById('reg_consent').checked;
+    let valid = true;
+
+    const show = (id, msg, visible) => {
+      const el = document.getElementById(id);
+      if (msg) el.textContent = msg;
+      el.style.display = visible ? 'block' : 'none';
+    };
+
+    if (!name) { show('reg_name_err', 'Please enter your full name.', true); valid = false; }
+    else { show('reg_name_err', '', false); }
+    if (!phone || !/^\+?[\d\s-]{7,15}$/.test(phone)) { show('reg_phone_err', 'Please enter a valid phone number.', true); valid = false; }
+    else { show('reg_phone_err', '', false); }
+    if (!blood) { show('reg_blood_err', 'Blood group is required.', true); valid = false; }
+    else { show('reg_blood_err', '', false); }
+    if (!age || age < 18 || age > 65) { show('reg_age_err', 'Age must be between 18 and 65.', true); valid = false; }
+    else { show('reg_age_err', '', false); }
+    if (!gender) { show('reg_gender_err', 'Please select your gender.', true); valid = false; }
+    else { show('reg_gender_err', '', false); }
+    if (!weight || !weightValue || weightValue < 45 || weightValue > 150) { show('reg_weight_err', 'Weight must be between 45 and 150 kg.', true); valid = false; }
+    else { show('reg_weight_err', '', false); }
+    if (!consent) { show('reg_consent_err', 'Please confirm your consent to proceed.', true); valid = false; }
+    else { show('reg_consent_err', '', false); }
+
+    if (!valid) return;
+
+    setSubmitState(true);
+    showFormError('');
+
+    const modal = document.getElementById('regModal');
+
+    try {
+      const response = await fetch('/camps/register/' + _regCampId, {
+        method: 'POST',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'Accept': 'application/json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          name,
+          phone,
+          blood_group: blood,
+          age,
+          gender,
+          email,
+          weight: weightValue,
+          consent
+        })
+      });
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok || !data || !data.success) {
+        if (response.status === 409 && data && data.camp_id) {
+          updateCampCard(data.camp_id, data.slots_booked, data.slots_total);
+        }
+        showFormError((data && data.message) || 'Could not complete registration right now.');
+        return;
+      }
+
+      const details = `
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div><i class="fas fa-user me-2" style="color:var(--red-lt);width:14px"></i>${name} | ${gender}, Age ${age}</div>
+          <div><i class="fas fa-tint me-2" style="color:var(--red-lt);width:14px"></i>${blood}${weight ? ' | ' + weight + ' kg' : ''}</div>
+          <div><i class="fas fa-phone me-2" style="color:var(--gold);width:14px"></i>${phone}</div>
+          ${email ? `<div><i class="fas fa-envelope me-2" style="color:var(--gold);width:14px"></i>${email}</div>` : ''}
+          <div><i class="fas fa-calendar me-2" style="color:#6fcf97;width:14px"></i>${data.date || modal._campDate}</div>
+          <div><i class="fas fa-location-dot me-2" style="color:#6fcf97;width:14px"></i>${data.location || modal._campLoc}</div>
+        </div>`;
+
+      document.getElementById('successCampName').textContent = data.title || modal._campTitle;
+      document.getElementById('successDetails').innerHTML = details;
+      updateCampCard(data.camp_id, data.slots_booked, data.slots_total);
+
+      closeRegModal();
+      document.getElementById('successPopup').style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+    } catch (error) {
+      showFormError('Could not complete registration right now.');
+    } finally {
+      setSubmitState(false);
+    }
+  }
+
+  function closeSuccess() {
+    document.getElementById('successPopup').style.display = 'none';
+    document.body.style.overflow = '';
+  }
+
+  document.getElementById('regModal').addEventListener('click', function(e) {
+    if (e.target === this) closeRegModal();
+  });
+
+  document.getElementById('successPopup').addEventListener('click', function(e) {
+    if (e.target === this) closeSuccess();
+  });
+</script>
+{% endblock %}

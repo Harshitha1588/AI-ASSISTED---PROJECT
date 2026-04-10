@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}LifeLink — Blood Donor Management{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;0,900;1,600&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <style>
+    :root[data-theme="dark"] {
+      --red:#C41230;--red-dk:#8B0000;--red-lt:#F23D5E;--gold:#D4A843;
+      --ink:#0F0F1A;--ink2:#1C1C2E;--ink3:#252538;--muted:#8B8BA7;
+      --border:rgba(255,255,255,0.07);--surface:rgba(255,255,255,0.04);
+      --card-bg:#181828;--text:#E8E8F0;--text2:#B0B0C8;--radius:14px;
+      --shadow:0 8px 40px rgba(0,0,0,0.45);
+    }
+    :root[data-theme="light"] {
+      --red:#C41230;--red-dk:#8B0000;--red-lt:#D42040;--gold:#B8860B;
+      --ink:#F5F5FA;--ink2:#EAEAF5;--ink3:#DDDDF0;--muted:#666680;
+      --border:rgba(0,0,0,0.08);--surface:rgba(0,0,0,0.03);
+      --card-bg:#FFFFFF;--text:#1A1A2E;--text2:#444460;--radius:14px;
+      --shadow:0 4px 20px rgba(0,0,0,0.08);
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{font-family:'DM Sans',sans-serif;background:var(--ink);color:var(--text);min-height:100vh;line-height:1.6;transition:background 0.3s,color 0.3s}
+    h1,h2,h3,h4,.serif{font-family:'Cormorant Garamond',serif}
+    code,.mono{font-family:'JetBrains Mono',monospace}
+    ::-webkit-scrollbar{width:5px}
+    ::-webkit-scrollbar-track{background:var(--ink2)}
+    ::-webkit-scrollbar-thumb{background:var(--red);border-radius:3px}
+
+    /* NAVBAR */
+    .navbar{background:rgba(12,12,22,0.97);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0.6rem 0;position:sticky;top:0;z-index:1040}
+    [data-theme="light"] .navbar{background:rgba(255,255,255,0.97)}
+    .brand{display:flex;align-items:center;gap:10px;font-family:'Cormorant Garamond',serif;font-size:1.55rem;font-weight:700;color:var(--red) !important;text-decoration:none}
+    .brand-drop{width:28px;height:36px;background:linear-gradient(175deg,var(--red-lt),var(--red-dk));clip-path:polygon(50% 0%,100% 38%,82% 85%,50% 100%,18% 85%,0% 38%);animation:heartbeat 2.4s ease-in-out infinite;flex-shrink:0}
+    @keyframes heartbeat{0%,100%{transform:scale(1)}14%{transform:scale(1.13)}28%{transform:scale(1)}42%{transform:scale(1.07)}}
+    .navbar .nav-link{color:var(--text2) !important;font-size:0.88rem;font-weight:500;padding:0.45rem 0.85rem !important;border-radius:8px;transition:color 0.15s,background 0.15s}
+    .navbar .nav-link:hover,.navbar .nav-link.active{color:var(--text) !important;background:var(--surface)}
+    .sos-btn{background:linear-gradient(135deg,#FF0033,#FF5500);color:#fff !important;font-weight:700 !important;border-radius:20px !important;font-size:0.82rem !important;padding:5px 16px !important;animation:sos-glow 1.6s ease-in-out infinite}
+    @keyframes sos-glow{0%,100%{box-shadow:0 0 18px rgba(255,0,51,0.45)}50%{box-shadow:0 0 30px rgba(255,0,51,0.75)}}
+    .notif-badge{background:var(--gold);color:var(--ink);font-size:0.65rem;font-weight:800;padding:1px 6px;border-radius:10px;vertical-align:super;margin-left:2px}
+    .theme-btn{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:5px 12px;cursor:pointer;font-size:0.82rem;transition:all 0.2s}
+    .theme-btn:hover{background:var(--border)}
+
+    /* PAGE */
+    main{animation:fade-up 0.3s ease}
+    @keyframes fade-up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+    /* CARDS */
+    .card{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);transition:transform 0.2s,box-shadow 0.2s}
+    .card:hover{transform:translateY(-3px);box-shadow:0 16px 50px rgba(0,0,0,0.55)}
+    [data-theme="light"] .card:hover{box-shadow:0 8px 30px rgba(0,0,0,0.12)}
+    .card-header{background:linear-gradient(135deg,var(--red-dk),var(--red));border-bottom:none;border-radius:var(--radius) var(--radius) 0 0 !important;font-family:'Cormorant Garamond',serif;font-size:1.05rem;font-weight:700;color:#fff;padding:0.9rem 1.25rem;border:none}
+
+    /* STAT CARD */
+    .stat-card{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;position:relative;overflow:hidden}
+    .stat-card::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(196,18,48,0.06),transparent);pointer-events:none}
+    .stat-num{font-family:'Cormorant Garamond',serif;font-size:2.8rem;font-weight:700;line-height:1;color:var(--text)}
+
+    /* BADGES */
+    .bb{display:inline-flex;align-items:center;background:linear-gradient(135deg,var(--red),var(--red-dk));color:#fff;font-weight:700;font-size:0.78rem;padding:3px 11px;border-radius:20px;letter-spacing:0.4px}
+    .pill{display:inline-block;padding:3px 11px;border-radius:20px;font-size:0.78rem;font-weight:600}
+    .u-normal{background:#1a472a;color:#6fcf97}
+    .u-urgent{background:#5c3000;color:#f2994a}
+    .u-emergency{background:#4a0010;color:#eb5757}
+    .status-pending{background:#2b1f0d;color:#f2994a}
+    .status-accepted{background:#0d2b1a;color:#6fcf97}
+    .status-rejected{background:#2b0d14;color:#eb5757}
+    .status-completed{background:#0d1f2b;color:#56ccf2}
+    .status-expired{background:#252538;color:#8B8BA7}
+
+    /* BUTTONS */
+    .btn-red{background:linear-gradient(135deg,var(--red),var(--red-dk));border:none;color:#fff;font-weight:600;border-radius:10px;padding:10px 26px;transition:all 0.2s}
+    .btn-red:hover{color:#fff;transform:translateY(-1px);box-shadow:0 6px 22px rgba(196,18,48,0.45)}
+    .btn-outline-red{border:1.5px solid var(--red);color:var(--red-lt);background:transparent;border-radius:10px;font-weight:600;padding:9px 22px;transition:all 0.2s}
+    .btn-outline-red:hover{background:var(--red);color:#fff}
+
+    /* FORMS */
+    .form-control,.form-select{background:var(--ink3);border:1.5px solid var(--border);color:var(--text);border-radius:10px;padding:10px 14px;transition:border-color 0.2s}
+    .form-control:focus,.form-select:focus{background:var(--ink3);color:var(--text);border-color:var(--red);box-shadow:0 0 0 3px rgba(196,18,48,0.18)}
+    .form-control:disabled,.form-select:disabled,.form-control[readonly]{background:var(--ink3);color:var(--text);opacity:1;-webkit-text-fill-color:var(--text)}
+    .form-control::placeholder{color:var(--muted)}
+    .form-label{font-weight:500;font-size:0.88rem;color:var(--text2)}
+    option{background:var(--ink3)}
+
+    /* ALERTS */
+    .alert{border-radius:12px;border:none;font-size:0.92rem}
+    .alert-success{background:#0d2b1a;color:#6fcf97;border-left:3px solid #27ae60}
+    .alert-danger{background:#2b0d14;color:#eb5757;border-left:3px solid var(--red)}
+    .alert-warning{background:#2b1f0d;color:#f2994a;border-left:3px solid #e57c00}
+    .alert-info{background:#0d1f2b;color:#56ccf2;border-left:3px solid #2d9cdb}
+    [data-theme="light"] .alert-success{background:#d4edda;color:#155724}
+    [data-theme="light"] .alert-danger{background:#f8d7da;color:#721c24}
+    [data-theme="light"] .alert-warning{background:#fff3cd;color:#856404}
+    [data-theme="light"] .alert-info{background:#d1ecf1;color:#0c5460}
+
+    /* TABLES */
+    .table{--bs-table-bg:transparent;--bs-table-color:var(--text);border-collapse:separate;border-spacing:0}
+    .table thead th{background:var(--ink3);color:var(--muted);font-size:0.8rem;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;border:none;padding:12px 16px}
+    .table tbody td{border-bottom:1px solid var(--border);padding:13px 16px;vertical-align:middle;font-size:0.9rem}
+    .table tbody tr:last-child td{border-bottom:none}
+    .table tbody tr:hover td{background:var(--surface)}
+
+    /* AVATAR */
+    .av{display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--red),var(--red-dk));color:#fff;font-family:'Cormorant Garamond',serif;font-weight:700;border-radius:50%;flex-shrink:0}
+    .av-lg{width:80px;height:80px;font-size:2rem}
+    .av-md{width:48px;height:48px;font-size:1.2rem}
+    .av-sm{width:36px;height:36px;font-size:0.9rem}
+
+    /* MISC */
+    .stitle{font-family:'Cormorant Garamond',serif;font-size:1.5rem;font-weight:700;color:var(--text);position:relative;padding-bottom:10px;margin-bottom:1.25rem}
+    .stitle::after{content:'';position:absolute;bottom:0;left:0;width:42px;height:2px;background:linear-gradient(90deg,var(--red),var(--gold));border-radius:1px}
+    .donor-card{border-left:3px solid var(--red) !important}
+    .avail-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#27ae60;margin-right:5px;animation:blink 2s ease-in-out infinite}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:0.4}}
+    .stars{color:var(--gold)}
+    .glass{background:var(--surface);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:var(--radius)}
+    .divider{height:1px;background:var(--border);margin:1.5rem 0}
+    a{color:var(--red-lt)}
+    a:hover{color:var(--text)}
+    .text-muted{color:var(--muted) !important}
+
+    /* CAMP CARD */
+    .camp-card{border-top:3px solid var(--red) !important}
+    .progress{background:var(--ink3);border-radius:10px;height:8px}
+    .progress-bar{background:linear-gradient(90deg,var(--red),var(--gold))}
+
+    /* CHAT */
+    .chat-bubble-me{background:linear-gradient(135deg,var(--red-dk),var(--red));color:#fff;border-radius:18px 18px 4px 18px;padding:10px 16px;max-width:75%;margin-left:auto}
+    .chat-bubble-other{background:var(--ink3);color:var(--text);border-radius:18px 18px 18px 4px;padding:10px 16px;max-width:75%}
+
+    /* BADGE PILL */
+    .badge-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border-radius:30px;font-size:0.8rem;font-weight:700;border:1px solid currentColor}
+
+    /* INVENTORY */
+    .inv-bar{height:10px;border-radius:5px;overflow:hidden;background:var(--ink3)}
+    .inv-fill-high{background:linear-gradient(90deg,#27ae60,#6fcf97)}
+    .inv-fill-mid{background:linear-gradient(90deg,#e57c00,#f2994a)}
+    .inv-fill-low{background:linear-gradient(90deg,var(--red-dk),var(--red))}
+
+    footer{background:var(--ink2);border-top:1px solid var(--border);padding:1.6rem 0;margin-top:5rem;font-size:0.85rem;color:var(--muted)}
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+<nav class="navbar navbar-expand-lg">
+  <div class="container">
+    <a class="brand" href="{{ url_for('index') }}">
+      <div class="brand-drop"></div>LifeLink
+    </a>
+    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
+      <i class="fas fa-bars" style="color:var(--text)"></i>
+    </button>
+    <div class="collapse navbar-collapse" id="navMain">
+      <ul class="navbar-nav ms-auto align-items-center gap-1 flex-wrap">
+        <li class="nav-item"><a class="nav-link" href="{{ url_for('index') }}"><i class="fas fa-home me-1"></i>Home</a></li>
+        {% if session.uid %}
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard') }}"><i class="fas fa-gauge me-1"></i>Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('search') }}"><i class="fas fa-magnifying-glass me-1"></i>Donors</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('camps') }}"><i class="fas fa-tent me-1"></i>Camps</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('hospital_requests') }}"><i class="fas fa-hospital me-1"></i>Hospital Requests</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('inventory') }}"><i class="fas fa-droplet me-1"></i>Inventory</a></li>
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('analytics') }}"><i class="fas fa-chart-pie me-1"></i>Analytics</a></li>
+          <li class="nav-item">
+            <a class="nav-link" href="{{ url_for('notifications') }}">
+              <i class="fas fa-bell me-1"></i><span class="notif-badge d-none" id="nb">0</span>
+            </a>
+          </li>
+          {% if session.urole == 'admin' %}
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('admin') }}" style="color:var(--gold) !important"><i class="fas fa-shield-halved me-1"></i>Admin</a></li>
+          {% endif %}
+          <li class="nav-item"><a class="nav-link" href="{{ url_for('profile') }}"><i class="fas fa-circle-user me-1"></i>{{ session.uname[:12] }}</a></li>
+          <li class="nav-item ms-1"><a class="nav-link sos-btn" href="{{ url_for('sos') }}"><i class="fas fa-siren-on me-1"></i>SOS</a></li>
+          <li class="nav-item ms-1">
+            <button class="theme-btn" onclick="toggleTheme()" title="Toggle dark/light mode"><i class="fas fa-circle-half-stroke" id="theme-icon"></i></button>
+          </li>
+          <li class="nav-item ms-1"><a class="btn btn-sm" style="border:1px solid var(--border);color:var(--muted);border-radius:8px" href="{{ url_for('logout') }}">Sign out</a></li>
+        {% else %}
+          <li class="nav-item"><a class="btn btn-sm me-2" style="border:1px solid var(--border);color:var(--muted);border-radius:8px" href="{{ url_for('login') }}">Log in</a></li>
+          <li class="nav-item"><a class="btn-red btn btn-sm" href="{{ url_for('register') }}" style="border-radius:8px">Register</a></li>
+          <li class="nav-item ms-1"><button class="theme-btn" onclick="toggleTheme()"><i class="fas fa-circle-half-stroke" id="theme-icon"></i></button></li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<div class="container mt-3">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}{% for cat, msg in messages %}
+      <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
+        <i class="fas fa-{% if cat=='success' %}circle-check{% elif cat=='danger' %}circle-exclamation{% elif cat=='warning' %}triangle-exclamation{% else %}circle-info{% endif %} me-2"></i>{{ msg }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}{% endif %}
+  {% endwith %}
+</div>
+
+<main class="container py-4">{% block content %}{% endblock %}</main>
+
+<footer>
+  <div class="container text-center">
+    <p class="mb-1" style="font-family:'Cormorant Garamond',serif;font-size:1.2rem;color:var(--text)">
+      <span style="color:var(--red)">❤</span> LifeLink — Blood Donor Management System
+    </p>
+    <p class="mb-0">Every donation is a second chance at life.</p>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// Theme toggle
+function toggleTheme(){
+  const html=document.documentElement;
+  const current=html.getAttribute('data-theme');
+  const next=current==='dark'?'light':'dark';
+  html.setAttribute('data-theme',next);
+  localStorage.setItem('ll-theme',next);
+  document.getElementById('theme-icon').className=next==='dark'?'fas fa-circle-half-stroke':'fas fa-sun';
+}
+// Load saved theme
+(function(){
+  const saved=localStorage.getItem('ll-theme')||'dark';
+  document.documentElement.setAttribute('data-theme',saved);
+  const icon=document.getElementById('theme-icon');
+  if(icon) icon.className=saved==='dark'?'fas fa-circle-half-stroke':'fas fa-sun';
+})();
+
+{% if session.uid %}
+(function poll(){
+  fetch('/api/unread').then(r=>r.json()).then(({count})=>{
+    const nb=document.getElementById('nb');
+    if(nb){if(count>0){nb.textContent=count;nb.classList.remove('d-none')}else{nb.classList.add('d-none')}}
+  }).catch(()=>{});
+  setTimeout(poll,25000);
+})();
+{% endif %}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

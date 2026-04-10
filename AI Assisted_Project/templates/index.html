@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}LifeLink — Connect Donors, Save Lives{% endblock %}
+{% block head %}
+<style>
+.hero{position:relative;overflow:hidden;min-height:88vh;display:flex;align-items:center;margin:-1rem -12px 4rem;padding:5rem 2rem;background:radial-gradient(ellipse at 60% 40%,rgba(196,18,48,0.18) 0%,transparent 60%),radial-gradient(ellipse at 20% 80%,rgba(139,0,0,0.12) 0%,transparent 50%),var(--ink)}
+.hero-grid{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.025) 1px,transparent 1px);background-size:60px 60px;mask-image:radial-gradient(ellipse at center,black 30%,transparent 75%)}
+.hero-title{font-family:'Cormorant Garamond',serif;font-size:clamp(3rem,7vw,6rem);font-weight:700;line-height:1.05;color:var(--text);letter-spacing:-1px}
+.hero-title .accent{color:var(--red-lt);font-style:italic}
+.hero-sub{font-size:1.1rem;color:var(--text2);max-width:480px;line-height:1.75;margin:1.5rem 0 2.5rem}
+.hero-pill{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:50px;padding:9px 20px;font-size:0.88rem;color:rgba(232,232,240,0.85);backdrop-filter:blur(10px)}
+.hero-pill strong{font-family:'Cormorant Garamond',serif;font-size:1.2rem;color:var(--text)}
+.drop-container{position:relative;width:300px;height:380px;margin:auto}
+.drop-main{width:100%;height:100%;background:linear-gradient(175deg,rgba(196,18,48,0.25),rgba(139,0,0,0.12));border:1px solid rgba(196,18,48,0.35);clip-path:polygon(50% 0%,100% 38%,82% 85%,50% 100%,18% 85%,0% 38%);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);animation:drop-float 4s ease-in-out infinite}
+.drop-inner{font-size:5.5rem;filter:drop-shadow(0 0 30px rgba(196,18,48,0.6))}
+@keyframes drop-float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-12px) scale(1.03)}}
+.drop-orbit{position:absolute;top:50%;left:50%;animation:orbit 8s linear infinite}
+.drop-orbit:nth-child(2){animation-duration:6s;animation-direction:reverse}
+.drop-orbit:nth-child(3){animation-duration:10s}
+@keyframes orbit{from{transform:translate(-50%,-50%) rotate(0deg) translateX(155px) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg) translateX(155px) rotate(-360deg)}}
+.orbit-tag{background:var(--card-bg);border:1px solid var(--border);border-radius:20px;padding:5px 14px;font-weight:700;font-size:0.9rem;color:var(--text);white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,0.4)}
+.feat-icon{width:54px;height:54px;border-radius:14px;background:linear-gradient(135deg,var(--red),var(--red-dk));display:flex;align-items:center;justify-content:center;font-size:1.4rem;color:#fff;flex-shrink:0;box-shadow:0 4px 18px rgba(196,18,48,0.35)}
+.step-num{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--red),var(--red-dk));color:#fff;font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 18px rgba(196,18,48,0.35);margin:0 auto 1rem}
+.cta-banner{background:linear-gradient(135deg,var(--red-dk),var(--red),#FF3D5E);border-radius:20px;padding:3.5rem 2rem;text-align:center;position:relative;overflow:hidden}
+.camp-mini{border-left:3px solid var(--red);background:var(--surface)}
+</style>
+{% endblock %}
+{% block content %}
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="container position-relative">
+    <div class="row align-items-center gy-5">
+      <div class="col-lg-6">
+        <div class="hero-title">Every Drop<br><span class="accent">Saves a Life</span></div>
+        <p class="hero-sub">LifeLink bridges the gap between blood donors and those in urgent need — instantly, intelligently, and with compassion at its core.</p>
+        <div class="d-flex flex-wrap gap-3 mb-4">
+          <a href="{{ url_for('register') }}" class="btn-red btn px-4 py-2"><i class="fas fa-heart me-2"></i>Become a Donor</a>
+          <a href="{{ url_for('search') }}" class="btn-outline-red btn px-4 py-2"><i class="fas fa-magnifying-glass me-2"></i>Find Donors</a>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <div class="hero-pill"><i class="fas fa-users" style="color:var(--red-lt)"></i><strong>{{ stats.donors }}</strong> Donors</div>
+          <div class="hero-pill"><i class="fas fa-hand-holding-heart" style="color:var(--gold)"></i><strong>{{ stats.saved }}</strong> Lives Saved</div>
+          <div class="hero-pill"><i class="fas fa-tent" style="color:#56ccf2"></i><strong>{{ stats.requests }}</strong> Requests</div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="drop-container mx-auto">
+          <div class="drop-main"><div class="drop-inner">🩸</div></div>
+          <div class="drop-orbit"><div class="orbit-tag">A+</div></div>
+          <div class="drop-orbit" style="animation-delay:-2s"><div class="orbit-tag">O−</div></div>
+          <div class="drop-orbit" style="animation-delay:-5s"><div class="orbit-tag">AB+</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="row g-4 mb-5">
+  {% for icon,label,val,color in [('fa-tint','Registered Donors',stats.donors,'--red'),('fa-user-injured','Active Receivers',stats.receivers,'--muted'),('fa-clipboard-list','Total Requests',stats.requests,'--red'),('fa-circle-check','Lives Saved',stats.saved,'--gold')] %}
+  <div class="col-6 col-md-3"><div class="stat-card">
+    <div class="mb-2" style="color:var({{ color }});font-size:1.4rem"><i class="fas {{ icon }}"></i></div>
+    <div class="stat-num">{{ val }}</div><div class="small text-muted mt-1">{{ label }}</div>
+  </div></div>
+  {% endfor %}
+</div>
+
+<!-- FEATURES -->
+<div class="mb-5">
+  <h2 class="stitle text-center" style="text-align:center !important">Why LifeLink?</h2>
+  <p class="text-center text-muted mb-4">A complete ecosystem for blood donation management</p>
+  <div class="row g-3">
+    {% for icon,title,desc in [
+      ('fa-magnifying-glass-location','Smart Donor Search','Find compatible donors by blood group and city using medical compatibility charts.'),
+      ('fa-siren-on','SOS Emergency Alerts','One tap to alert ALL matching donors in your area during life-threatening emergencies.'),
+      ('fa-comments','Secure Messaging','Chat directly with your donor or receiver after a request is accepted.'),
+      ('fa-star','Rating & Feedback','Build a trusted community by rating donors after successful donations.'),
+      ('fa-tent','Blood Camp Events','Browse and register for upcoming blood donation drives near you.'),
+      ('fa-droplet','Blood Inventory','Live blood unit availability tracker across blood banks in your city.'),
+      ('fa-chart-pie','Analytics Dashboard','Visualize trends, blood group distribution, and top donors with Chart.js.'),
+      ('fa-heart-pulse','Eligibility Check','Quick 8-question quiz to check if you are medically eligible to donate.'),
+      ('fa-certificate','Donor Certificates','Printable appreciation certificates for every life-saving donation milestone.'),
+    ] %}
+    <div class="col-md-6 col-lg-4">
+      <div class="card h-100 p-4 d-flex flex-row gap-3">
+        <div class="feat-icon"><i class="fas {{ icon }}"></i></div>
+        <div><h6 style="font-family:'Cormorant Garamond',serif;font-weight:700;color:var(--text);margin-bottom:4px">{{ title }}</h6>
+        <p class="text-muted small mb-0">{{ desc }}</p></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- UPCOMING CAMPS -->
+{% if camps %}
+<div class="mb-5">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="stitle mb-0">🏕️ Upcoming Blood Camps</h2>
+    <a href="{{ url_for('camps') if session.uid else url_for('login') }}" class="btn btn-sm btn-outline-red">View All</a>
+  </div>
+  <div class="row g-3">
+    {% for camp in camps %}
+    <div class="col-md-4">
+      <div class="card camp-mini p-4 h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <h6 style="font-family:'Cormorant Garamond',serif;font-weight:700;color:var(--text)">{{ camp['title'] }}</h6>
+          <span class="small text-muted">{{ camp['date'] }}</span>
+        </div>
+        <div class="small text-muted mb-1"><i class="fas fa-location-dot me-1" style="color:var(--red-lt)"></i>{{ camp['location'] }}</div>
+        <div class="small text-muted mb-2"><i class="fas fa-clock me-1" style="color:var(--gold)"></i>{{ camp['time'] }}</div>
+        <div class="small text-muted mt-auto">{{ camp['slots_total'] - camp['slots_booked'] }} slots remaining</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- HOW IT WORKS -->
+<div class="card p-4 p-md-5 mb-5">
+  <h2 class="stitle text-center" style="text-align:center !important">How It Works</h2>
+  <div class="row g-4 mt-1">
+    {% for n,title,desc in [
+      ('1','Register','Create an account as a Donor or Receiver with your blood group and location.'),
+      ('2','Search & Request','Receivers search compatible donors and send blood requests with urgency level.'),
+      ('3','Connect & Chat','Donors accept requests. An in-app chat opens for direct communication.'),
+      ('4','Donate & Rate','After donation, receivers rate the donor and an appreciation certificate is generated.'),
+    ] %}
+    <div class="col-md-3 text-center">
+      <div class="step-num">{{ n }}</div>
+      <h6 style="font-family:'Cormorant Garamond',serif;font-weight:700;color:var(--text)">{{ title }}</h6>
+      <p class="text-muted small">{{ desc }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- BG AVAILABILITY -->
+{% if bg_counts %}
+<div class="card p-4 mb-5">
+  <h2 class="stitle">🩸 Available Donors by Blood Group</h2>
+  <div class="d-flex flex-wrap gap-3 align-items-end">
+    {% for bg in bg_counts %}
+    <div class="text-center">
+      <div style="display:inline-flex;align-items:center;justify-content:center;width:56px;height:70px;background:linear-gradient(175deg,var(--red),var(--red-dk));clip-path:polygon(50% 0%,100% 38%,82% 85%,50% 100%,18% 85%,0% 38%);font-weight:800;font-size:0.8rem;color:#fff;transition:transform 0.2s;cursor:default" onmouseover="this.style.transform='scale(1.12)'" onmouseout="this.style.transform=''">{{ bg.blood_group }}</div>
+      <div class="mono small text-muted mt-1">{{ bg.c }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- CTA -->
+<div class="cta-banner mb-4">
+  <h2 style="font-family:'Cormorant Garamond',serif;font-size:2.4rem;font-weight:700;color:#fff" class="mb-2">Ready to Save a Life?</h2>
+  <p class="mb-4" style="color:rgba(255,255,255,0.85)">Join thousands of donors who have already made a difference.</p>
+  <a href="{{ url_for('register') }}" class="btn btn-light px-5 py-2" style="border-radius:25px;color:var(--red-dk);font-weight:700"><i class="fas fa-heart me-2"></i>Join LifeLink Today</a>
+</div>
+{% endblock %}
